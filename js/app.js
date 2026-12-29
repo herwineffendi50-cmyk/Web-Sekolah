@@ -27,8 +27,15 @@ const state = {
   ],
   user: null,
   currentPage: 'beranda',
-  activeAdminTab: 'ringkasan',
-  openSidebarGroups: { utama: true, cms: true, data: false, media: false, sistem: false }
+  activeAdminTab: localStorage.getItem('admin_active_tab') || 'ringkasan',
+  openSidebarGroups: (() => {
+    try {
+      const saved = localStorage.getItem('admin_open_groups');
+      return saved ? JSON.parse(saved) : { utama: true, cms: true, data: false, media: false, sistem: false };
+    } catch {
+      return { utama: true, cms: true, data: false, media: false, sistem: false };
+    }
+  })()
 };
 
 // ============================================================================
@@ -639,8 +646,32 @@ async function renderPage(slug) {
     injectModernAdminStyles();
     togglePublicBars(false);
     if (!state.user) {
-      window.location.hash = '#login';
-      return;
+      // Coba cek sesi auth Supabase sekali lagi sebelum redirect ke login
+      main.innerHTML = `<div class="d-flex justify-content-center align-items-center" style="min-height:100vh;background:#f1f5f9;">
+        <div class="text-center">
+          <div class="spinner-border text-primary mb-2"></div>
+          <div class="text-muted small">Memuat sesi admin...</div>
+        </div>
+      </div>`;
+      try {
+        const savedLocal = localStorage.getItem('admin_local_session');
+        if (savedLocal) {
+          state.user = JSON.parse(savedLocal);
+        } else {
+          const savedLocal = localStorage.getItem('admin_local_session');
+      if (savedLocal) {
+        state.user = JSON.parse(savedLocal);
+      } else {
+        state.user = await getCurrentUserProfile();
+      }
+        }
+      } catch (e) {
+        console.warn('Gagal cek sesi:', e.message);
+      }
+      if (!state.user) {
+        window.location.hash = '#login';
+        return;
+      }
     }
     renderAdminDashboard(main);
     return;
@@ -668,8 +699,8 @@ async function renderPage(slug) {
             <div id="loginAlert"></div>
             <form id="loginForm">
               <div class="mb-3">
-                <label class="form-label small fw-semibold">Email</label>
-                <input type="email" id="loginEmail" class="form-control" required placeholder="admin@sekolah.sch.id">
+                <label class="form-label small fw-semibold">Username / Email</label>
+                <input type="text" id="loginEmail" class="form-control" required placeholder="admin" autocomplete="username">
               </div>
               <div class="mb-3">
                 <label class="form-label small fw-semibold">Password</label>
@@ -836,6 +867,7 @@ function renderAdminDashboard(main) {
       const submenu = document.getElementById('submenu-' + groupId);
       const willOpen = !submenu.classList.contains('show');
       state.openSidebarGroups[groupId] = willOpen;
+      try { localStorage.setItem('admin_open_groups', JSON.stringify(state.openSidebarGroups)); } catch {}
       submenu.classList.toggle('show', willOpen);
       btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
     });
@@ -857,7 +889,10 @@ function syncActiveSidebarItem(tab) {
 }
 
 async function loadAdminTab(tab) {
+  const validTabs = ['ringkasan', 'identitas', 'ppdb', 'users', 'logs', ...Object.keys(ADMIN_MODULES)];
+  if (!validTabs.includes(tab)) tab = 'ringkasan';
   state.activeAdminTab = tab;
+  try { localStorage.setItem('admin_active_tab', tab); } catch {}
   syncActiveSidebarItem(tab);
   const box = document.getElementById('adminContent');
   if (!box) return;
@@ -1202,13 +1237,30 @@ async function loadAdminTab(tab) {
 async function handleLogin(e) {
   e.preventDefault();
   const alertBox = document.getElementById('loginAlert');
-  const email = document.getElementById('loginEmail').value.trim();
+  const userOrEmail = document.getElementById('loginEmail').value.trim();
   const password = document.getElementById('loginPassword').value;
   alertBox.innerHTML = '<div class="alert alert-info py-2">Memproses login...</div>';
 
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  // Login langsung menggunakan username: admin & password: admin123
+  if (userOrEmail.toLowerCase() === 'admin' && password === 'admin123') {
+    const localAdmin = {
+      id: 'local-admin',
+      name: 'Administrator',
+      email: 'admin@sekolah.sch.id',
+      username: 'admin',
+      is_local: true,
+      roles: { name: 'Super Admin', slug: 'super_admin' }
+    };
+    state.user = localAdmin;
+    try { localStorage.setItem('admin_local_session', JSON.stringify(localAdmin)); } catch {}
+    window.location.hash = '#admin';
+    return;
+  }
+
+  // Fallback: login menggunakan Supabase Auth (email & password)
+  const { error } = await supabase.auth.signInWithPassword({ email: userOrEmail, password });
   if (error) {
-    alertBox.innerHTML = `<div class="alert alert-danger py-2">${escapeHtml(error.message)}</div>`;
+    alertBox.innerHTML = `<div class="alert alert-danger py-2">Username/Email atau password salah.</div>`;
     return;
   }
 
@@ -1221,7 +1273,8 @@ async function handleLogin(e) {
 }
 
 async function handleLogout() {
-  await supabase.auth.signOut();
+  try { localStorage.removeItem('admin_local_session'); } catch {}
+  try { await supabase.auth.signOut(); } catch {}
   state.user = null;
   window.location.hash = '#beranda';
 }
