@@ -321,6 +321,112 @@ function makeSlug(text) {
   return (out || 'berita') + '-' + String(Date.now()).slice(-4);
 }
 
+function injectModernNavbarStyles() {
+  if (document.getElementById('modernNavbarStyles')) return;
+  const style = document.createElement('style');
+  style.id = 'modernNavbarStyles';
+  style.textContent = `
+    body:not(.admin-mode) .navbar-main,
+    body:not(.admin-mode) nav.navbar {
+      background: rgba(255, 255, 255, 0.88) !important;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.9) !important;
+      box-shadow: 0 8px 24px -18px rgba(15, 23, 42, 0.25) !important;
+      padding-top: 0.55rem !important;
+      padding-bottom: 0.55rem !important;
+      position: sticky;
+      top: 0;
+      z-index: 1030;
+      transition: all 0.2s ease;
+    }
+    #desktopMenuList {
+      gap: 0.25rem;
+      align-items: center;
+    }
+    #desktopMenuList .nav-link {
+      color: #334155 !important;
+      font-weight: 500;
+      font-size: 0.88rem;
+      padding: 0.45rem 0.9rem !important;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    #desktopMenuList .nav-link:hover {
+      background: #eff6ff;
+      color: #1d4ed8 !important;
+      transform: translateY(-1px);
+    }
+    #desktopMenuList .nav-link.active {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+      color: #ffffff !important;
+      font-weight: 600;
+      box-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.65);
+    }
+    #desktopMenuList .dropdown-menu {
+      border: 1px solid #e2e8f0;
+      border-radius: 1rem;
+      padding: 0.45rem;
+      box-shadow: 0 18px 38px -12px rgba(15, 23, 42, 0.18) !important;
+      margin-top: 0.5rem !important;
+      min-width: 210px;
+    }
+    #desktopMenuList .dropdown-item {
+      border-radius: 0.65rem;
+      padding: 0.5rem 0.85rem;
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: #334155;
+      transition: all 0.15s ease;
+    }
+    #desktopMenuList .dropdown-item:hover,
+    #desktopMenuList .dropdown-item.active {
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+    #mobileMenuList {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      padding: 0.5rem 0;
+    }
+    #mobileMenuList .list-group-item {
+      border-radius: 0.85rem !important;
+      font-weight: 500;
+      font-size: 0.92rem;
+      color: #334155;
+      padding: 0.65rem 1rem !important;
+      transition: all 0.18s ease;
+    }
+    #mobileMenuList .list-group-item:hover {
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+    #mobileMenuList .list-group-item.active {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+      color: #ffffff !important;
+      font-weight: 600;
+      box-shadow: 0 6px 14px -6px rgba(37, 99, 235, 0.55);
+    }
+    .nav-cta-login {
+      background: #0f172a !important;
+      color: #ffffff !important;
+      font-weight: 600 !important;
+      padding: 0.45rem 1rem !important;
+      border-radius: 999px;
+      margin-left: 0.35rem;
+      box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.4);
+    }
+    .nav-cta-login:hover {
+      background: #1e293b !important;
+      color: #ffffff !important;
+      transform: translateY(-1px);
+    }
+  `;
+  document.head.appendChild(style);
+}
+
 function injectModernHomeStyles() {
   if (document.getElementById('modernHomeStyles')) return;
   const style = document.createElement('style');
@@ -732,13 +838,15 @@ function updateHeaderIdentity() {
 }
 
 function renderNavbar() {
+  injectModernNavbarStyles();
   const navDesktop = document.getElementById('desktopMenuList');
   const navMobile = document.getElementById('mobileMenuList');
   if (!navDesktop || !navMobile) return;
 
-  const maxVisible = 8;
+  const maxVisible = 7;
   const visible = state.menus.slice(0, maxVisible);
   const overflow = state.menus.slice(maxVisible);
+  const overflowActive = overflow.some(m => state.currentPage === m.slug);
 
   let desktopHtml = visible.map(m =>
     `<li class="nav-item"><a class="nav-link ${state.currentPage === m.slug ? 'active' : ''}" href="#${m.slug}">${escapeHtml(m.label)}</a></li>`
@@ -747,17 +855,28 @@ function renderNavbar() {
   if (overflow.length > 0) {
     desktopHtml += `
       <li class="nav-item dropdown">
-        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Lainnya</a>
+        <a class="nav-link dropdown-toggle ${overflowActive ? 'active' : ''}" href="#" role="button" data-bs-toggle="dropdown">Lainnya</a>
         <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-          ${overflow.map(m => `<li><a class="dropdown-item" href="#${m.slug}">${escapeHtml(m.label)}</a></li>`).join('')}
+          ${overflow.map(m => `<li><a class="dropdown-item ${state.currentPage === m.slug ? 'active' : ''}" href="#${m.slug}">${escapeHtml(m.label)}</a></li>`).join('')}
         </ul>
       </li>`;
   }
+
+  desktopHtml += `
+    <li class="nav-item">
+      <a class="nav-link nav-cta-login" href="${state.user ? '#admin' : '#login'}">
+        <i class="bi ${state.user ? 'bi-speedometer2' : 'bi-box-arrow-in-right'} me-1"></i>${state.user ? 'Dashboard' : 'Login'}
+      </a>
+    </li>`;
+
   navDesktop.innerHTML = desktopHtml;
 
   navMobile.innerHTML = state.menus.map(m =>
     `<a class="list-group-item list-group-item-action border-0 py-2 ${state.currentPage === m.slug ? 'active' : ''}" href="#${m.slug}" data-bs-dismiss="offcanvas">${escapeHtml(m.label)}</a>`
-  ).join('');
+  ).join('') + `
+    <a class="list-group-item list-group-item-action border-0 py-2 mt-2 text-center fw-semibold bg-dark text-white rounded-pill" href="${state.user ? '#admin' : '#login'}" data-bs-dismiss="offcanvas">
+      <i class="bi ${state.user ? 'bi-speedometer2' : 'bi-box-arrow-in-right'} me-1"></i>${state.user ? 'Dashboard Admin' : 'Login Admin'}
+    </a>`;
 }
 
 // ============================================================================
