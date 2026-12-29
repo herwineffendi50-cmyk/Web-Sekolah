@@ -223,14 +223,31 @@ const ADMIN_MODULES = {
 };
 
 // ============================================================================
-// UTILITY & VISIBILITAS BAR PUBLIK
+// UTILITY & VISIBILITAS BAR PUBLIK (TANPA REGEX AGAR BEBAS SYNTAX ERROR)
 // ============================================================================
 function escapeHtml(str) {
   return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+function makeSlug(text) {
+  const s = String(text || 'berita').toLowerCase().trim();
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    const isAZ = ch >= 'a' && ch <= 'z';
+    const is09 = ch >= '0' && ch <= '9';
+    if (isAZ || is09) {
+      out += ch;
+    } else if (out.length > 0 && out[out.length - 1] !== '-') {
+      out += '-';
+    }
+  }
+  while (out.endsWith('-')) out = out.slice(0, -1);
+  return (out || 'berita') + '-' + String(Date.now()).slice(-4);
 }
 
 function togglePublicBars(show) {
@@ -287,7 +304,7 @@ async function renderPage(slug) {
   if (!main) return;
 
   if (slug === 'admin') {
-    togglePublicBars(false); // sembunyikan semua bar publik di dashboard admin
+    togglePublicBars(false);
     if (!state.user) {
       window.location.hash = '#login';
       return;
@@ -296,10 +313,13 @@ async function renderPage(slug) {
     return;
   }
 
-  togglePublicBars(true); // tampilkan kembali bar di halaman publik
+  togglePublicBars(true);
 
   if (slug === 'login') {
-    if (state.user) return (window.location.hash = '#admin');
+    if (state.user) {
+      window.location.hash = '#admin';
+      return;
+    }
     main.innerHTML = `
       <div class="row justify-content-center py-4">
         <div class="col-md-5 col-lg-4">
@@ -536,7 +556,10 @@ async function loadAdminTab(tab) {
         const payload = Object.fromEntries(new FormData(ev.target).entries());
         const { error } = await supabase.from('schools').update(payload).eq('id', CONFIG.SCHOOL_ID);
         const alertBox = document.getElementById('schoolAlert');
-        if (error) return (alertBox.innerHTML = `<div class="alert alert-danger py-2">${escapeHtml(error.message)}</div>`);
+        if (error) {
+          alertBox.innerHTML = `<div class="alert alert-danger py-2">${escapeHtml(error.message)}</div>`;
+          return;
+        }
         state.school = { ...state.school, ...payload };
         updateHeaderIdentity();
         alertBox.innerHTML = '<div class="alert alert-success py-2">Identitas sekolah berhasil disimpan!</div>';
@@ -634,7 +657,6 @@ async function loadAdminTab(tab) {
       return;
     }
 
-    // MODUL CRUD DINAMIS
     const mod = ADMIN_MODULES[tab];
     if (mod) {
       const { data: rows, error } = await supabase
@@ -690,7 +712,7 @@ async function loadAdminTab(tab) {
         if (payload.quantity !== undefined) payload.quantity = Number(payload.quantity) || 1;
         if (payload.year !== undefined) payload.year = Number(payload.year) || 2026;
         if (mod.table === 'news' && !payload.slug) {
-          payload.slug = (payload.title || 'berita').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now().toString().slice(-4);
+          payload.slug = makeSlug(payload.title);
           payload.published_at = new Date().toISOString();
         }
         const { error: insErr } = await supabase.from(mod.table).insert(payload);
