@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>School Portal CMS v1.0 Fix — Supabase + GitHub Pages</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="./css/style.css" rel="stylesheet">
+</head>
+<body>
+  <div class="topbar-info py-1">
+    <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div>
+        <span class="me-3"><i class="bi bi-building me-1"></i>NPSN: <strong id="npsnDisplay">20100123</strong></span>
+        <span class="me-3"><i class="bi bi-patch-check me-1"></i>Akreditasi: <strong id="accreditationDisplay">A</strong></span>
+      </div>
+      <div>
+        <a href="#login" class="text-white text-decoration-none"><i class="bi bi-box-arrow-in-right me-1"></i>Login Admin</a>
+      </div>
+    </div>
+  </div>
+
+  <header class="header-identity py-3">
+    <div class="container d-flex justify-content-between align-items-center gap-3">
+      <a href="#beranda" class="d-flex align-items-center text-decoration-none text-dark gap-3">
+        <div class="rounded-3 bg-primary text-white d-flex align-items-center justify-content-center" style="width:48px;height:48px;">
+          <i class="bi bi-mortarboard-fill fs-4"></i>
+        </div>
+        <div>
+          <div class="fw-bold fs-5 lh-sm" id="schoolNameDisplay">SMA Negeri 1 Nusantara</div>
+          <small class="text-muted">Portal Resmi Sekolah Terintegrasi</small>
+        </div>
+      </a>
+      <div class="d-none d-lg-flex align-items-center gap-2">
+        <form class="d-flex" role="search">
+          <input class="form-control form-control-sm" type="search" placeholder="Cari berita, dokumen...">
+        </form>
+        <a href="#ppdb" class="btn btn-warning btn-sm fw-semibold text-nowrap"><i class="bi bi-person-plus me-1"></i>PPDB Online</a>
+        <a href="#login" class="btn btn-outline-primary btn-sm text-nowrap">Login</a>
+      </div>
+      <button class="btn btn-outline-primary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileDrawer">
+        <i class="bi bi-list fs-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <nav class="navbar navbar-expand-lg navbar-main d-none d-lg-block py-0">
+    <div class="container">
+      <ul class="navbar-nav w-100" id="desktopMenuList"></ul>
+    </div>
+  </nav>
+
+  <div class="offcanvas offcanvas-end offcanvas-mobile" tabindex="-1" id="mobileDrawer">
+    <div class="offcanvas-header bg-primary text-white">
+      <h5 class="offcanvas-title fw-bold">Menu Sekolah</h5>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body p-3">
+      <input class="form-control mb-3" type="search" placeholder="Cari informasi...">
+      <div class="list-group list-group-flush mb-3" id="mobileMenuList"></div>
+      <div class="d-grid gap-2">
+        <a href="#ppdb" class="btn btn-warning fw-semibold" data-bs-dismiss="offcanvas">PPDB Online</a>
+        <a href="#login" class="btn btn-primary" data-bs-dismiss="offcanvas">Login Admin</a>
+      </div>
+    </div>
+  </div>
+
+  <main class="container py-5">
+    <div class="p-5 mb-4 bg-white rounded-4 shadow-sm border">
+      <span class="badge bg-primary-subtle text-primary mb-2">Mode Supabase + GitHub Pages</span>
+      <h1 class="display-6 fw-bold text-dark">School Portal CMS v1.0 Fix</h1>
+      <p class="lead text-secondary">Frontend modular HTML5 + ES Modules tanpa build step. Siap di-deploy ke GitHub Pages dan terhubung ke database PostgreSQL Supabase (31 tabel, RLS 5 Role RBAC, dan 2 Storage Bucket).</p>
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="#ppdb" class="btn btn-primary">Daftar PPDB Online</a>
+        <a href="supabase/schema_postgresql.sql" class="btn btn-outline-secondary">Lihat Skema SQL</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bg-dark text-light py-4 mt-auto">
+    <div class="container d-flex justify-content-between flex-wrap gap-2 small">
+      <div>&copy; 2026 School Portal CMS v1.0 Fix. All rights reserved.</div>
+      <div>Powered by Supabase + GitHub Pages</div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
