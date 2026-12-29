@@ -27,7 +27,8 @@ const state = {
   ],
   user: null,
   currentPage: 'beranda',
-  activeAdminTab: 'ringkasan'
+  activeAdminTab: 'ringkasan',
+  openSidebarGroups: { utama: true, cms: true, data: false, media: false, sistem: false }
 };
 
 // ============================================================================
@@ -223,6 +224,69 @@ const ADMIN_MODULES = {
 };
 
 // ============================================================================
+// STRUKTUR GRUP SIDEBAR DROPDOWN KIRI
+// ============================================================================
+const SIDEBAR_GROUPS = [
+  {
+    id: 'utama',
+    label: 'Utama',
+    icon: 'bi-grid-1x2-fill',
+    items: [
+      { key: 'ringkasan', icon: 'bi-speedometer2', text: 'Dashboard' },
+      { key: 'identitas', icon: 'bi-building', text: 'Identitas Sekolah' }
+    ]
+  },
+  {
+    id: 'cms',
+    label: 'CMS & Konten',
+    icon: 'bi-layout-text-window-reverse',
+    items: [
+      { key: 'profiles', icon: 'bi-file-earmark-person', text: 'Profil Sekolah' },
+      { key: 'pages', icon: 'bi-file-earmark-text', text: 'Halaman' },
+      { key: 'menus', icon: 'bi-list-nested', text: 'Manajemen Menu' },
+      { key: 'sliders', icon: 'bi-images', text: 'Slider / Banner' },
+      { key: 'news', icon: 'bi-newspaper', text: 'Berita' },
+      { key: 'news_categories', icon: 'bi-tags', text: 'Kategori Berita' },
+      { key: 'announcements', icon: 'bi-megaphone', text: 'Pengumuman' },
+      { key: 'agendas', icon: 'bi-calendar-event', text: 'Agenda' }
+    ]
+  },
+  {
+    id: 'data',
+    label: 'Data Sekolah',
+    icon: 'bi-database-fill',
+    items: [
+      { key: 'teachers', icon: 'bi-person-badge', text: 'Data Guru' },
+      { key: 'staff', icon: 'bi-people', text: 'Tendik' },
+      { key: 'students', icon: 'bi-mortarboard', text: 'Data Siswa' },
+      { key: 'classes', icon: 'bi-door-open', text: 'Kelas / Rombel' },
+      { key: 'achievements', icon: 'bi-trophy', text: 'Prestasi' },
+      { key: 'extracurriculars', icon: 'bi-dribbble', text: 'Ekstrakurikuler' },
+      { key: 'facilities', icon: 'bi-buildings', text: 'Sarpras' }
+    ]
+  },
+  {
+    id: 'media',
+    label: 'Media & PPDB',
+    icon: 'bi-collection-play-fill',
+    items: [
+      { key: 'galleries', icon: 'bi-images', text: 'Galeri Foto/Video' },
+      { key: 'documents', icon: 'bi-folder2-open', text: 'Dokumen' },
+      { key: 'ppdb', icon: 'bi-person-plus', text: 'PPDB Online' }
+    ]
+  },
+  {
+    id: 'sistem',
+    label: 'Sistem',
+    icon: 'bi-gear-fill',
+    items: [
+      { key: 'users', icon: 'bi-shield-check', text: 'Pengguna & Role' },
+      { key: 'logs', icon: 'bi-clock-history', text: 'Log Aktivitas' }
+    ]
+  }
+];
+
+// ============================================================================
 // UTILITY & INJEKSI STYLE MODERN (TANPA REGEX)
 // ============================================================================
 function escapeHtml(str) {
@@ -255,74 +319,158 @@ function injectModernAdminStyles() {
   const style = document.createElement('style');
   style.id = 'modernAdminStyles';
   style.textContent = `
-    .modern-admin-wrap {
+    .modern-admin-shell {
+      display: flex;
+      gap: 1.25rem;
+      align-items: flex-start;
+      min-height: calc(100vh - 2rem);
+    }
+    .modern-sidebar {
+      width: 270px;
+      flex-shrink: 0;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 1.25rem;
+      padding: 1rem;
+      position: sticky;
+      top: 1rem;
+      max-height: calc(100vh - 2rem);
+      overflow-y: auto;
+      box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.55);
+    }
+    .modern-sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.25rem 0.25rem 1rem 0.25rem;
+      margin-bottom: 0.75rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .modern-brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 0.85rem;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      flex-shrink: 0;
+    }
+    .modern-group-btn {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.04);
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 0.75rem;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.18s ease;
+      cursor: pointer;
+    }
+    .modern-group-btn:hover {
+      background: rgba(255, 255, 255, 0.09);
+      color: #ffffff;
+    }
+    .modern-group-btn .chevron {
+      transition: transform 0.2s ease;
+      font-size: 0.75rem;
+    }
+    .modern-group-btn[aria-expanded="true"] .chevron {
+      transform: rotate(180deg);
+    }
+    .modern-submenu {
+      display: none;
+      padding: 0.35rem 0 0.25rem 0.5rem;
+      margin-bottom: 0.35rem;
+    }
+    .modern-submenu.show {
+      display: block;
+    }
+    .modern-nav-item {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      color: #94a3b8;
+      border-radius: 0.65rem;
+      padding: 0.48rem 0.7rem;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      text-align: left;
+      transition: all 0.16s ease;
+      margin-bottom: 0.15rem;
+      cursor: pointer;
+    }
+    .modern-nav-item:hover {
+      background: rgba(59, 130, 246, 0.16);
+      color: #e2e8f0;
+    }
+    .modern-nav-item.active {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 6px 14px -6px rgba(37, 99, 235, 0.7);
+    }
+    .modern-main-area {
+      flex: 1;
+      min-width: 0;
       background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
       border-radius: 1.5rem;
-      padding: 1.5rem;
+      padding: 1.35rem;
       border: 1px solid #e2e8f0;
-      box-shadow: 0 20px 45px -20px rgba(15, 23, 42, 0.14);
+      box-shadow: 0 20px 45px -24px rgba(15, 23, 42, 0.14);
     }
     .modern-hero-header {
       background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #1d4ed8 100%);
       color: #ffffff;
-      border-radius: 1.25rem;
-      padding: 1.35rem 1.5rem;
-      box-shadow: 0 12px 30px -12px rgba(29, 78, 216, 0.45);
+      border-radius: 1.15rem;
+      padding: 1.25rem 1.4rem;
+      box-shadow: 0 12px 30px -12px rgba(29, 78, 216, 0.42);
     }
     .modern-kpi-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 1.15rem;
-      padding: 1.15rem 1.25rem;
+      border-radius: 1.1rem;
+      padding: 1.1rem 1.2rem;
       transition: transform 0.2s ease, box-shadow 0.2s ease;
       box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.08);
     }
     .modern-kpi-card:hover {
-      transform: translateY(-3px);
+      transform: translateY(-2px);
       box-shadow: 0 12px 24px -10px rgba(15, 23, 42, 0.14);
     }
     .modern-kpi-icon {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       border-radius: 0.85rem;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.25rem;
-    }
-    .modern-tile-btn {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 1rem;
-      padding: 0.85rem 1rem;
-      transition: all 0.2s ease;
-      color: #0f172a;
-      box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.06);
-      text-align: left;
-      width: 100%;
-    }
-    .modern-tile-btn:hover {
-      transform: translateY(-2px);
-      border-color: #3b82f6;
-      background: #eff6ff;
-      color: #1d4ed8;
-      box-shadow: 0 10px 20px -10px rgba(37, 99, 235, 0.28);
-    }
-    .modern-tile-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 0.7rem;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
+      font-size: 1.2rem;
     }
     .modern-panel {
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 1.25rem;
+      border-radius: 1.15rem;
       padding: 1.25rem;
       box-shadow: 0 4px 16px -8px rgba(15, 23, 42, 0.08);
+    }
+    @media (max-width: 991.98px) {
+      .modern-admin-shell {
+        flex-direction: column;
+      }
+      .modern-sidebar {
+        width: 100%;
+        position: static;
+        max-height: none;
+      }
     }
   `;
   document.head.appendChild(style);
@@ -512,49 +660,116 @@ async function renderPage(slug) {
 }
 
 // ============================================================================
-// DASHBOARD ADMIN MODERN (TANPA BAR PUBLIK, TANPA SIDEBAR, TANPA GRAFIK BAR)
+// DASHBOARD ADMIN MODERN + SIDEBAR KIRI DROPDOWN PER MENU
 // ============================================================================
 function renderAdminDashboard(main) {
   injectModernAdminStyles();
+
+  const groupsHtml = SIDEBAR_GROUPS.map(g => {
+    const isOpen = !!state.openSidebarGroups[g.id];
+    const itemsHtml = g.items.map(it => `
+      <button type="button" class="modern-nav-item ${state.activeAdminTab === it.key ? 'active' : ''}" data-tab="${it.key}">
+        <i class="bi ${it.icon}"></i>
+        <span class="text-truncate">${it.text}</span>
+      </button>
+    `).join('');
+
+    return `
+      <div class="mb-2">
+        <button type="button" class="modern-group-btn" data-group="${g.id}" aria-expanded="${isOpen ? 'true' : 'false'}">
+          <span class="d-flex align-items-center gap-2">
+            <i class="bi ${g.icon}"></i>
+            <span>${g.label}</span>
+          </span>
+          <i class="bi bi-chevron-down chevron"></i>
+        </button>
+        <div class="modern-submenu ${isOpen ? 'show' : ''}" id="submenu-${g.id}">
+          ${itemsHtml}
+        </div>
+      </div>`;
+  }).join('');
+
   main.innerHTML = `
-    <div id="adminContent" class="modern-admin-wrap">
-      <div class="text-center py-5 text-muted">
-        <div class="spinner-border spinner-border-sm text-primary me-2"></div>Memuat dashboard modern...
-      </div>
+    <div class="modern-admin-shell">
+      <aside class="modern-sidebar" id="modernSidebar">
+        <div class="modern-sidebar-brand">
+          <div class="modern-brand-badge"><i class="bi bi-mortarboard-fill"></i></div>
+          <div class="overflow-hidden">
+            <div class="fw-bold text-white text-truncate small">${escapeHtml(state.school.name || 'School Portal')}</div>
+            <div class="text-white-50 text-truncate" style="font-size:0.72rem;">${escapeHtml(state.user?.name || state.user?.email || 'Admin')} &middot; ${escapeHtml(state.user?.roles?.slug || 'super_admin')}</div>
+          </div>
+        </div>
+
+        <nav id="sidebarDropdownNav">
+          ${groupsHtml}
+        </nav>
+
+        <div class="pt-3 mt-3 border-top border-secondary border-opacity-25 d-grid gap-2">
+          <a href="#beranda" class="btn btn-outline-light btn-sm rounded-pill">
+            <i class="bi bi-globe me-1"></i>Lihat Website
+          </a>
+          <button type="button" id="btnSidebarLogout" class="btn btn-danger btn-sm rounded-pill">
+            <i class="bi bi-box-arrow-right me-1"></i>Logout
+          </button>
+        </div>
+      </aside>
+
+      <section class="modern-main-area" id="adminContent">
+        <div class="text-center py-5 text-muted">
+          <div class="spinner-border spinner-border-sm text-primary me-2"></div>Memuat dashboard modern...
+        </div>
+      </section>
     </div>`;
 
+  // Event dropdown per grup menu
+  document.querySelectorAll('.modern-group-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const groupId = btn.dataset.group;
+      const submenu = document.getElementById('submenu-' + groupId);
+      const willOpen = !submenu.classList.contains('show');
+      state.openSidebarGroups[groupId] = willOpen;
+      submenu.classList.toggle('show', willOpen);
+      btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    });
+  });
+
+  // Event klik item menu
+  document.querySelectorAll('#sidebarDropdownNav .modern-nav-item').forEach(btn => {
+    btn.addEventListener('click', () => loadAdminTab(btn.dataset.tab));
+  });
+
+  document.getElementById('btnSidebarLogout').addEventListener('click', handleLogout);
   loadAdminTab(state.activeAdminTab);
+}
+
+function syncActiveSidebarItem(tab) {
+  document.querySelectorAll('#sidebarDropdownNav .modern-nav-item').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tab);
+  });
 }
 
 async function loadAdminTab(tab) {
   state.activeAdminTab = tab;
+  syncActiveSidebarItem(tab);
   const box = document.getElementById('adminContent');
   if (!box) return;
   box.innerHTML = '<div class="text-center py-5 text-muted"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Memuat data...</div>';
 
   const topActionBar = (title, subtitle) => `
-    <div class="modern-hero-header d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div class="modern-hero-header d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
       <div>
         <div class="small text-white-50 text-uppercase fw-semibold mb-1" style="letter-spacing:0.06em;">
-          ${escapeHtml(state.school.name || 'School Portal CMS')} &middot; Admin Workspace
+          ${escapeHtml(state.school.name || 'School Portal CMS')} &middot; Admin Panel
         </div>
         <h3 class="fw-bold mb-1 text-white">${escapeHtml(title)}</h3>
-        <div class="small text-white-75">
-          ${escapeHtml(subtitle || `${state.user?.name || state.user?.email || 'Admin'} (${state.user?.roles?.slug || 'super_admin'})`)}
-        </div>
+        <div class="small text-white-75">${escapeHtml(subtitle || 'Kelola data sekolah secara real-time melalui Supabase')}</div>
       </div>
-      <div class="d-flex gap-2 flex-wrap">
-        ${tab !== 'ringkasan' ? `<button type="button" class="btn btn-light btn-sm fw-semibold rounded-pill px-3" id="btnBackAdmin"><i class="bi bi-arrow-left me-1"></i>Kembali</button>` : ''}
-        <a href="#beranda" class="btn btn-outline-light btn-sm rounded-pill px-3"><i class="bi bi-globe me-1"></i>Website</a>
-        <button type="button" class="btn btn-danger btn-sm rounded-pill px-3" id="btnLogoutTop"><i class="bi bi-box-arrow-right me-1"></i>Logout</button>
-      </div>
+      ${tab !== 'ringkasan' ? `<button type="button" class="btn btn-light btn-sm fw-semibold rounded-pill px-3" id="btnBackAdmin"><i class="bi bi-arrow-left me-1"></i>Kembali</button>` : ''}
     </div>`;
 
   const bindTopActions = () => {
     const backBtn = document.getElementById('btnBackAdmin');
     if (backBtn) backBtn.addEventListener('click', () => loadAdminTab('ringkasan'));
-    const logoutBtn = document.getElementById('btnLogoutTop');
-    if (logoutBtn) logoutBtn.addEventListener('click', handleLogout);
   };
 
   try {
@@ -571,35 +786,10 @@ async function loadAdminTab(tab) {
         supabase.from('students').select('*', { count: 'exact', head: true })
       ]);
 
-      const menuTiles = [
-        { key: 'identitas', icon: 'bi-building', text: 'Identitas Sekolah', desc: 'Nama, NPSN & kontak', bg: '#eff6ff', fg: '#1d4ed8' },
-        { key: 'profiles', icon: 'bi-file-earmark-person', text: 'Profil Sekolah', desc: 'Sejarah, visi & misi', bg: '#f1f5f9', fg: '#334155' },
-        { key: 'pages', icon: 'bi-file-earmark-text', text: 'Halaman', desc: 'Halaman statis CMS', bg: '#f1f5f9', fg: '#334155' },
-        { key: 'menus', icon: 'bi-list-nested', text: 'Manajemen Menu', desc: 'Navigasi website', bg: '#f1f5f9', fg: '#334155' },
-        { key: 'sliders', icon: 'bi-images', text: 'Slider / Banner', desc: 'Visual beranda', bg: '#fef3c7', fg: '#b45309' },
-        { key: 'news', icon: 'bi-newspaper', text: 'Berita', desc: 'Artikel & publikasi', bg: '#eff6ff', fg: '#1d4ed8' },
-        { key: 'news_categories', icon: 'bi-tags', text: 'Kategori Berita', desc: 'Label topik berita', bg: '#f3e8ff', fg: '#7e22ce' },
-        { key: 'announcements', icon: 'bi-megaphone', text: 'Pengumuman', desc: 'Info resmi sekolah', bg: '#fef3c7', fg: '#b45309' },
-        { key: 'agendas', icon: 'bi-calendar-event', text: 'Agenda', desc: 'Kalender kegiatan', bg: '#e0f2fe', fg: '#0369a1' },
-        { key: 'teachers', icon: 'bi-person-badge', text: 'Data Guru', desc: 'Direktori pendidik', bg: '#e0f2fe', fg: '#0369a1' },
-        { key: 'staff', icon: 'bi-people', text: 'Tendik', desc: 'Tenaga kependidikan', bg: '#e0f2fe', fg: '#0369a1' },
-        { key: 'students', icon: 'bi-mortarboard', text: 'Data Siswa', desc: 'Peserta didik aktif', bg: '#fef9c3', fg: '#a16207' },
-        { key: 'classes', icon: 'bi-door-open', text: 'Kelas / Rombel', desc: 'Ruang & kapasitas', bg: '#f1f5f9', fg: '#334155' },
-        { key: 'achievements', icon: 'bi-trophy', text: 'Prestasi', desc: 'Penghargaan siswa', bg: '#dcfce7', fg: '#15803d' },
-        { key: 'extracurriculars', icon: 'bi-dribbble', text: 'Ekstrakurikuler', desc: 'Kegiatan bakat', bg: '#dcfce7', fg: '#15803d' },
-        { key: 'facilities', icon: 'bi-buildings', text: 'Sarpras', desc: 'Sarana & prasarana', bg: '#f1f5f9', fg: '#334155' },
-        { key: 'galleries', icon: 'bi-collection-play', text: 'Galeri', desc: 'Foto & video kegiatan', bg: '#fce7f3', fg: '#be185d' },
-        { key: 'documents', icon: 'bi-folder2-open', text: 'Dokumen', desc: 'Berkas unduhan', bg: '#f1f5f9', fg: '#334155' },
-        { key: 'ppdb', icon: 'bi-person-plus', text: 'PPDB Online', desc: 'Seleksi pendaftar', bg: '#dcfce7', fg: '#15803d' },
-        { key: 'users', icon: 'bi-shield-check', text: 'Pengguna & Role', desc: 'Hak akses admin', bg: '#e2e8f0', fg: '#0f172a' },
-        { key: 'logs', icon: 'bi-clock-history', text: 'Log Aktivitas', desc: 'Riwayat perubahan', bg: '#e2e8f0', fg: '#0f172a' }
-      ];
-
       box.innerHTML = `
-        ${topActionBar('Dashboard Admin')}
-
+        ${topActionBar('Dashboard Admin', `Selamat datang, ${state.user?.name || state.user?.email || 'Admin'}`)}
         <div class="row g-3 mb-4">
-          <div class="col-6 col-md-3">
+          <div class="col-6 col-xl-3">
             <div class="modern-kpi-card d-flex align-items-center justify-content-between">
               <div>
                 <div class="small text-muted fw-semibold">Total Berita</div>
@@ -608,7 +798,7 @@ async function loadAdminTab(tab) {
               <div class="modern-kpi-icon" style="background:#eff6ff;color:#1d4ed8;"><i class="bi bi-newspaper"></i></div>
             </div>
           </div>
-          <div class="col-6 col-md-3">
+          <div class="col-6 col-xl-3">
             <div class="modern-kpi-card d-flex align-items-center justify-content-between">
               <div>
                 <div class="small text-muted fw-semibold">Pendaftar PPDB</div>
@@ -617,7 +807,7 @@ async function loadAdminTab(tab) {
               <div class="modern-kpi-icon" style="background:#dcfce7;color:#15803d;"><i class="bi bi-person-plus"></i></div>
             </div>
           </div>
-          <div class="col-6 col-md-3">
+          <div class="col-6 col-xl-3">
             <div class="modern-kpi-card d-flex align-items-center justify-content-between">
               <div>
                 <div class="small text-muted fw-semibold">Data Guru</div>
@@ -626,7 +816,7 @@ async function loadAdminTab(tab) {
               <div class="modern-kpi-icon" style="background:#e0f2fe;color:#0369a1;"><i class="bi bi-person-badge"></i></div>
             </div>
           </div>
-          <div class="col-6 col-md-3">
+          <div class="col-6 col-xl-3">
             <div class="modern-kpi-card d-flex align-items-center justify-content-between">
               <div>
                 <div class="small text-muted fw-semibold">Data Siswa</div>
@@ -636,31 +826,13 @@ async function loadAdminTab(tab) {
             </div>
           </div>
         </div>
-
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-          <h6 class="fw-bold text-dark mb-0">Modul Pengelolaan</h6>
-          <span class="badge bg-white text-secondary border rounded-pill px-3 py-1">${menuTiles.length} Modul Tersedia</span>
-        </div>
-
-        <div class="row g-2 g-md-3">
-          ${menuTiles.map(m => `
-            <div class="col-12 col-sm-6 col-md-4 col-lg-3">
-              <button type="button" class="modern-tile-btn d-flex align-items-center gap-3 admin-tile" data-tab="${m.key}">
-                <div class="modern-tile-icon" style="background:${m.bg};color:${m.fg};">
-                  <i class="bi ${m.icon} fs-6"></i>
-                </div>
-                <div class="overflow-hidden">
-                  <div class="fw-semibold text-truncate small">${m.text}</div>
-                  <div class="text-muted text-truncate" style="font-size:0.72rem;">${m.desc}</div>
-                </div>
-              </button>
-            </div>`).join('')}
+        <div class="modern-panel">
+          <h6 class="fw-bold mb-2">Akses Cepat</h6>
+          <p class="text-muted small mb-0">
+            Gunakan menu dropdown di sebelah kiri untuk membuka setiap modul: <strong>Utama</strong>, <strong>CMS & Konten</strong>, <strong>Data Sekolah</strong>, <strong>Media & PPDB</strong>, dan <strong>Sistem</strong>.
+          </p>
         </div>`;
-
       bindTopActions();
-      box.querySelectorAll('.admin-tile').forEach(btn => {
-        btn.addEventListener('click', () => loadAdminTab(btn.dataset.tab));
-      });
       return;
     }
 
