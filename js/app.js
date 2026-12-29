@@ -31,7 +31,7 @@ const state = {
 };
 
 // ============================================================================
-// KONFIGURASI MODUL CRUD ADMIN (DINAMIS & TERHUBUNG KE SUPABASE)
+// KONFIGURASI MODUL CRUD ADMIN (TERHUBUNG KE SUPABASE)
 // ============================================================================
 const ADMIN_MODULES = {
   profiles: {
@@ -223,19 +223,20 @@ const ADMIN_MODULES = {
 };
 
 // ============================================================================
-// UTILITY & NAVBAR PUBLIK
+// UTILITY & VISIBILITAS BAR PUBLIK
 // ============================================================================
-function togglePublicBars(show) {
-  document.querySelectorAll('.topbar-info, .header-identity, .navbar-main').forEach(el => {
-  el.style.display = show ? '' : 'none';
-  });
-}
 function escapeHtml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function togglePublicBars(show) {
+  document.querySelectorAll('.topbar-info, .header-identity, .navbar-main').forEach(el => {
+    el.style.display = show ? '' : 'none';
+  });
 }
 
 function updateHeaderIdentity() {
@@ -285,6 +286,18 @@ async function renderPage(slug) {
   const main = document.querySelector('main');
   if (!main) return;
 
+  if (slug === 'admin') {
+    togglePublicBars(false); // sembunyikan semua bar publik di dashboard admin
+    if (!state.user) {
+      window.location.hash = '#login';
+      return;
+    }
+    renderAdminDashboard(main);
+    return;
+  }
+
+  togglePublicBars(true); // tampilkan kembali bar di halaman publik
+
   if (slug === 'login') {
     if (state.user) return (window.location.hash = '#admin');
     main.innerHTML = `
@@ -316,16 +329,6 @@ async function renderPage(slug) {
     document.getElementById('loginForm').addEventListener('submit', handleLogin);
     return;
   }
-  if (slug === 'admin') {
-    togglePublicBars(false); // sembunyikan semua bar publik di dashboard admin
-    if (!state.user) {
-      window.location.hash = '#login';
-      return;
-    }
-    renderAdminDashboard(main);
-    return;
-  }
-  togglePublicBars(true); // tampilkan kembali di halaman publik
 
   if (slug === 'ppdb') {
     main.innerHTML = `
@@ -411,60 +414,9 @@ async function renderPage(slug) {
 }
 
 // ============================================================================
-// FULL DASHBOARD ADMIN SAAS
+// DASHBOARD ADMIN BERSIH (TANPA BAR PUBLIK, TANPA SIDEBAR, TANPA GRAFIK BAR)
 // ============================================================================
 function renderAdminDashboard(main) {
-  const navGroups = [
-    {
-      label: 'Utama',
-      items: [
-        { key: 'ringkasan', icon: 'bi-speedometer2', text: 'Dashboard' },
-        { key: 'identitas', icon: 'bi-building', text: 'Identitas Sekolah' }
-      ]
-    },
-    {
-      label: 'CMS & Konten',
-      items: [
-        { key: 'profiles', icon: 'bi-file-earmark-person', text: 'Profil Sekolah' },
-        { key: 'pages', icon: 'bi-file-earmark-text', text: 'Halaman' },
-        { key: 'menus', icon: 'bi-list-nested', text: 'Manajemen Menu' },
-        { key: 'sliders', icon: 'bi-images', text: 'Slider / Banner' },
-        { key: 'news', icon: 'bi-newspaper', text: 'Berita' },
-        { key: 'news_categories', icon: 'bi-tags', text: 'Kategori Berita' },
-        { key: 'announcements', icon: 'bi-megaphone', text: 'Pengumuman' },
-        { key: 'agendas', icon: 'bi-calendar-event', text: 'Agenda' }
-      ]
-    },
-    {
-      label: 'Data Sekolah',
-      items: [
-        { key: 'teachers', icon: 'bi-person-badge', text: 'Data Guru' },
-        { key: 'staff', icon: 'bi-people', text: 'Tenaga Kependidikan' },
-        { key: 'students', icon: 'bi-mortarboard', text: 'Data Siswa' },
-        { key: 'classes', icon: 'bi-door-open', text: 'Kelas / Rombel' },
-        { key: 'achievements', icon: 'bi-trophy', text: 'Prestasi' },
-        { key: 'extracurriculars', icon: 'bi-dribbble', text: 'Ekstrakurikuler' },
-        { key: 'facilities', icon: 'bi-buildings', text: 'Sarana & Prasarana' }
-      ]
-    },
-    {
-      label: 'Media & PPDB',
-      items: [
-        { key: 'galleries', icon: 'bi-collection-play', text: 'Galeri Foto/Video' },
-        { key: 'documents', icon: 'bi-folder2-open', text: 'Dokumen' },
-        { key: 'ppdb', icon: 'bi-person-plus', text: 'PPDB Online' }
-      ]
-    },
-    {
-      label: 'Sistem',
-      items: [
-        { key: 'users', icon: 'bi-shield-check', text: 'Pengguna & Role' },
-        { key: 'logs', icon: 'bi-clock-history', text: 'Log Aktivitas' }
-      ]
-    }
-  ];
-
-  const sidebarHtml = function renderAdminDashboard(main) {
   main.innerHTML = `
     <div id="adminContent" class="card border-0 shadow-sm rounded-4 p-4">
       <div class="text-center py-4 text-muted">Memuat dashboard...</div>
@@ -473,31 +425,31 @@ function renderAdminDashboard(main) {
   loadAdminTab(state.activeAdminTab);
 }
 
-  
-        </div>
-      </div>
-      <div class="col-lg-9">
-        <div id="adminContent" class="card border-0 shadow-sm rounded-4 p-4">
-          <div class="text-center py-4 text-muted">Memuat dashboard...</div>
-        </div>
-      </div>
-    </div>`;
-
- {
-    btn.addEventListener('click', () => loadAdminTab(btn.dataset.tab));
-  });
-
-  loadAdminTab(state.activeAdminTab);
-}
-
 async function loadAdminTab(tab) {
   state.activeAdminTab = tab;
-  document.querySelectorAll('#adminSidebar button').forEach(b => {
-    b.classList.toggle('active', b.dataset.tab === tab);
-  });
   const box = document.getElementById('adminContent');
   if (!box) return;
   box.innerHTML = '<div class="text-center py-4 text-muted">Memuat data...</div>';
+
+  const topActionBar = (title) => `
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-3 mb-3 border-bottom">
+      <div>
+        <h4 class="fw-bold mb-0">${escapeHtml(title)}</h4>
+        <small class="text-muted">${escapeHtml(state.user?.name || state.user?.email || 'Admin')} &middot; ${escapeHtml(state.user?.roles?.slug || 'super_admin')}</small>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        ${tab !== 'ringkasan' ? `<button type="button" class="btn btn-outline-secondary btn-sm" id="btnBackAdmin"><i class="bi bi-arrow-left me-1"></i>Kembali</button>` : ''}
+        <a href="#beranda" class="btn btn-outline-primary btn-sm"><i class="bi bi-globe me-1"></i>Website</a>
+        <button type="button" class="btn btn-outline-danger btn-sm" id="btnLogoutTop"><i class="bi bi-box-arrow-right me-1"></i>Logout</button>
+      </div>
+    </div>`;
+
+  const bindTopActions = () => {
+    const backBtn = document.getElementById('btnBackAdmin');
+    if (backBtn) backBtn.addEventListener('click', () => loadAdminTab('ringkasan'));
+    const logoutBtn = document.getElementById('btnLogoutTop');
+    if (logoutBtn) logoutBtn.addEventListener('click', handleLogout);
+  };
 
   try {
     if (tab === 'ringkasan') {
@@ -513,22 +465,59 @@ async function loadAdminTab(tab) {
         supabase.from('students').select('*', { count: 'exact', head: true })
       ]);
 
+      const menuTiles = [
+        { key: 'identitas', icon: 'bi-building', text: 'Identitas Sekolah', color: 'primary' },
+        { key: 'profiles', icon: 'bi-file-earmark-person', text: 'Profil Sekolah', color: 'secondary' },
+        { key: 'pages', icon: 'bi-file-earmark-text', text: 'Halaman', color: 'secondary' },
+        { key: 'menus', icon: 'bi-list-nested', text: 'Manajemen Menu', color: 'secondary' },
+        { key: 'sliders', icon: 'bi-images', text: 'Slider / Banner', color: 'secondary' },
+        { key: 'news', icon: 'bi-newspaper', text: 'Berita', color: 'primary' },
+        { key: 'news_categories', icon: 'bi-tags', text: 'Kategori Berita', color: 'secondary' },
+        { key: 'announcements', icon: 'bi-megaphone', text: 'Pengumuman', color: 'warning' },
+        { key: 'agendas', icon: 'bi-calendar-event', text: 'Agenda', color: 'info' },
+        { key: 'teachers', icon: 'bi-person-badge', text: 'Data Guru', color: 'info' },
+        { key: 'staff', icon: 'bi-people', text: 'Tendik', color: 'info' },
+        { key: 'students', icon: 'bi-mortarboard', text: 'Data Siswa', color: 'warning' },
+        { key: 'classes', icon: 'bi-door-open', text: 'Kelas / Rombel', color: 'secondary' },
+        { key: 'achievements', icon: 'bi-trophy', text: 'Prestasi', color: 'success' },
+        { key: 'extracurriculars', icon: 'bi-dribbble', text: 'Ekstrakurikuler', color: 'success' },
+        { key: 'facilities', icon: 'bi-buildings', text: 'Sarpras', color: 'secondary' },
+        { key: 'galleries', icon: 'bi-collection-play', text: 'Galeri', color: 'primary' },
+        { key: 'documents', icon: 'bi-folder2-open', text: 'Dokumen', color: 'secondary' },
+        { key: 'ppdb', icon: 'bi-person-plus', text: 'PPDB Online', color: 'success' },
+        { key: 'users', icon: 'bi-shield-check', text: 'Pengguna & Role', color: 'dark' },
+        { key: 'logs', icon: 'bi-clock-history', text: 'Log Aktivitas', color: 'dark' }
+      ];
+
       box.innerHTML = `
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-          <h4 class="fw-bold mb-0">Ringkasan Dashboard</h4>
-          <a href="#beranda" class="btn btn-outline-primary btn-sm"><i class="bi bi-globe me-1"></i>Lihat Website</a>
-        </div>
+        ${topActionBar('Dashboard Admin')}
         <div class="row g-3 mb-4">
           <div class="col-6 col-md-3"><div class="p-3 rounded-3 bg-primary-subtle border"><div class="small text-primary fw-semibold">Berita</div><div class="fs-3 fw-bold">${newsCount ?? 0}</div></div></div>
           <div class="col-6 col-md-3"><div class="p-3 rounded-3 bg-success-subtle border"><div class="small text-success fw-semibold">PPDB</div><div class="fs-3 fw-bold">${ppdbCount ?? 0}</div></div></div>
           <div class="col-6 col-md-3"><div class="p-3 rounded-3 bg-info-subtle border"><div class="small text-info fw-semibold">Guru</div><div class="fs-3 fw-bold">${teacherCount ?? 0}</div></div></div>
           <div class="col-6 col-md-3"><div class="p-3 rounded-3 bg-warning-subtle border"><div class="small text-warning fw-semibold">Siswa</div><div class="fs-3 fw-bold">${studentCount ?? 0}</div></div></div>
         </div>
-       
+        <h6 class="fw-bold text-muted text-uppercase small mb-2">Menu Pengelolaan</h6>
+        <div class="row g-2">
+          ${menuTiles.map(m => `
+            <div class="col-6 col-sm-4 col-md-3">
+              <button type="button" class="btn btn-outline-${m.color} w-100 text-start py-2 px-3 d-flex align-items-center gap-2 rounded-3 small admin-tile" data-tab="${m.key}">
+                <i class="bi ${m.icon} fs-6"></i>
+                <span class="text-truncate fw-semibold">${m.text}</span>
+              </button>
+            </div>`).join('')}
+        </div>`;
+
+      bindTopActions();
+      box.querySelectorAll('.admin-tile').forEach(btn => {
+        btn.addEventListener('click', () => loadAdminTab(btn.dataset.tab));
+      });
+      return;
+    }
 
     if (tab === 'identitas') {
       box.innerHTML = `
-        <h4 class="fw-bold mb-3">Identitas Sekolah</h4>
+        ${topActionBar('Identitas Sekolah')}
         <div id="schoolAlert"></div>
         <form id="schoolForm" class="row g-3">
           <div class="col-md-8"><label class="form-label">Nama Sekolah</label><input type="text" name="name" class="form-control" value="${escapeHtml(state.school.name)}" required></div>
@@ -541,6 +530,7 @@ async function loadAdminTab(tab) {
           <div class="col-12"><button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Simpan Perubahan</button></div>
         </form>`;
 
+      bindTopActions();
       document.getElementById('schoolForm').addEventListener('submit', async (ev) => {
         ev.preventDefault();
         const payload = Object.fromEntries(new FormData(ev.target).entries());
@@ -562,7 +552,7 @@ async function loadAdminTab(tab) {
         .limit(50);
 
       box.innerHTML = `
-        <h4 class="fw-bold mb-3">PPDB Online — Daftar Pendaftar</h4>
+        ${topActionBar('PPDB Online — Daftar Pendaftar')}
         <div class="table-responsive">
           <table class="table table-hover align-middle small">
             <thead class="table-light">
@@ -590,6 +580,7 @@ async function loadAdminTab(tab) {
           </table>
         </div>`;
 
+      bindTopActions();
       box.querySelectorAll('.ppdb-status').forEach(sel => {
         sel.addEventListener('change', async () => {
           await supabase.from('ppdb_applicants').update({ status: sel.value }).eq('id', sel.dataset.id);
@@ -608,7 +599,7 @@ async function loadAdminTab(tab) {
     if (tab === 'users') {
       const { data: users } = await supabase.from('users').select('*, roles(name, slug)').order('created_at', { ascending: false });
       box.innerHTML = `
-        <h4 class="fw-bold mb-3">Pengguna & Hak Akses</h4>
+        ${topActionBar('Pengguna & Hak Akses')}
         <div class="table-responsive">
           <table class="table table-hover align-middle small">
             <thead class="table-light"><tr><th>Nama</th><th>Email</th><th>Role</th><th>Status</th></tr></thead>
@@ -623,13 +614,14 @@ async function loadAdminTab(tab) {
             </tbody>
           </table>
         </div>`;
+      bindTopActions();
       return;
     }
 
     if (tab === 'logs') {
       const { data: logs } = await supabase.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(50);
       box.innerHTML = `
-        <h4 class="fw-bold mb-3">Log Aktivitas</h4>
+        ${topActionBar('Log Aktivitas')}
         <div class="table-responsive">
           <table class="table table-hover align-middle small">
             <thead class="table-light"><tr><th>Waktu</th><th>Aksi</th><th>Entitas</th></tr></thead>
@@ -638,6 +630,7 @@ async function loadAdminTab(tab) {
             </tbody>
           </table>
         </div>`;
+      bindTopActions();
       return;
     }
 
@@ -662,7 +655,7 @@ async function loadAdminTab(tab) {
       }).join('');
 
       box.innerHTML = `
-        <h4 class="fw-bold mb-3">${mod.title}</h4>
+        ${topActionBar(mod.title)}
         <div id="crudAlert"></div>
         <form id="crudForm" class="row g-2 p-3 bg-light rounded-3 border mb-4">
           ${formFieldsHtml}
@@ -685,6 +678,7 @@ async function loadAdminTab(tab) {
           </table>
         </div>`;
 
+      bindTopActions();
       document.getElementById('crudForm').addEventListener('submit', async (ev) => {
         ev.preventDefault();
         const payload = Object.fromEntries(new FormData(ev.target).entries());
@@ -716,7 +710,8 @@ async function loadAdminTab(tab) {
       });
     }
   } catch (err) {
-    box.innerHTML = `<div class="alert alert-danger">Gagal memuat data: ${escapeHtml(err.message)}</div>`;
+    box.innerHTML = `${topActionBar('Terjadi Kesalahan')}<div class="alert alert-danger mb-0">Gagal memuat data: ${escapeHtml(err.message)}</div>`;
+    bindTopActions();
   }
 }
 
