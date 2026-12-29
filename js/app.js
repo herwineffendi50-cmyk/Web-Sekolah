@@ -971,16 +971,47 @@ async function loadAdminTab(tab) {
       bindTopActions();
       document.getElementById('schoolForm').addEventListener('submit', async (ev) => {
         ev.preventDefault();
-        const payload = Object.fromEntries(new FormData(ev.target).entries());
-        const { error } = await supabase.from('schools').update(payload).eq('id', CONFIG.SCHOOL_ID);
         const alertBox = document.getElementById('schoolAlert');
-        if (error) {
-          alertBox.innerHTML = `<div class="alert alert-danger py-2 rounded-3">${escapeHtml(error.message)}</div>`;
-          return;
+        const submitBtn = ev.target.querySelector('button[type="submit"]');
+        const payload = Object.fromEntries(new FormData(ev.target).entries());
+
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Menyimpan...';
         }
-        state.school = { ...state.school, ...payload };
-        updateHeaderIdentity();
-        alertBox.innerHTML = '<div class="alert alert-success py-2 rounded-3">Identitas sekolah berhasil disimpan!</div>';
+        alertBox.innerHTML = '';
+
+        try {
+          const targetId = state.school?.id || CONFIG.SCHOOL_ID;
+          const { data, error } = await supabase
+            .from('schools')
+            .update(payload)
+            .eq('id', targetId)
+            .select();
+
+          if (error) {
+            alertBox.innerHTML = `<div class="alert alert-danger py-2 rounded-3">Gagal menyimpan: ${escapeHtml(error.message)}</div>`;
+            return;
+          }
+
+          if (!data || data.length === 0) {
+            alertBox.innerHTML = `<div class="alert alert-warning py-2 rounded-3">
+              <strong>Tidak ada data yang diperbarui.</strong> Pastikan <code>CONFIG.SCHOOL_ID</code> (${escapeHtml(targetId)}) sesuai dengan kolom <code>id</code> di tabel <code>schools</code> dan policy RLS Supabase mengizinkan <code>UPDATE</code> untuk admin.
+            </div>`;
+            return;
+          }
+
+          state.school = { ...state.school, ...data[0] };
+          updateHeaderIdentity();
+          alertBox.innerHTML = '<div class="alert alert-success py-2 rounded-3">Identitas sekolah berhasil disimpan!</div>';
+        } catch (err) {
+          alertBox.innerHTML = `<div class="alert alert-danger py-2 rounded-3">Terjadi kesalahan: ${escapeHtml(err.message)}</div>`;
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="bi bi-save me-1"></i>Simpan Perubahan';
+          }
+        }
       });
       return;
     }
