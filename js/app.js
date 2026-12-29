@@ -319,24 +319,69 @@ function injectModernAdminStyles() {
   const style = document.createElement('style');
   style.id = 'modernAdminStyles';
   style.textContent = `
+    body.admin-mode .topbar-info,
+    body.admin-mode .header-identity,
+    body.admin-mode .navbar-main,
+    body.admin-mode header,
+    body.admin-mode nav.navbar,
+    body.admin-mode footer {
+      display: none !important;
+    }
+    body.admin-mode {
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #f1f5f9 !important;
+    }
+    body.admin-mode main,
+    body.admin-mode main.container,
+    body.admin-mode main.container-fluid,
+    body.admin-mode .container {
+      padding: 0 !important;
+      margin: 0 !important;
+      max-width: 100% !important;
+      width: 100% !important;
+    }
     .modern-admin-shell {
       display: flex;
-      gap: 1.25rem;
-      align-items: flex-start;
-      min-height: calc(100vh - 2rem);
+      gap: 0;
+      align-items: stretch;
+      min-height: 100vh;
+      width: 100%;
     }
     .modern-sidebar {
-      width: 270px;
+      width: 265px;
       flex-shrink: 0;
       background: #0f172a;
       color: #e2e8f0;
-      border-radius: 1.25rem;
+      border-radius: 0;
       padding: 1rem;
       position: sticky;
-      top: 1rem;
-      max-height: calc(100vh - 2rem);
+      top: 0;
+      height: 100vh;
       overflow-y: auto;
-      box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.55);
+      box-shadow: 4px 0 24px -12px rgba(15, 23, 42, 0.45);
+      z-index: 20;
+    }
+    .modern-clock-badge {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(6px);
+      border-radius: 0.85rem;
+      padding: 0.45rem 0.9rem;
+      color: #ffffff;
+      text-align: right;
+      line-height: 1.25;
+      min-width: 175px;
+    }
+    .modern-clock-time {
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+    }
+    .modern-clock-date {
+      font-size: 0.72rem;
+      color: rgba(255, 255, 255, 0.82);
     }
     .modern-sidebar-brand {
       display: flex;
@@ -421,11 +466,11 @@ function injectModernAdminStyles() {
     .modern-main-area {
       flex: 1;
       min-width: 0;
+      min-height: 100vh;
       background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
-      border-radius: 1.5rem;
-      padding: 1.35rem;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 20px 45px -24px rgba(15, 23, 42, 0.14);
+      border-radius: 0;
+      padding: 1.35rem 1.5rem;
+      border: 0;
     }
     .modern-hero-header {
       background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #1d4ed8 100%);
@@ -468,6 +513,7 @@ function injectModernAdminStyles() {
       }
       .modern-sidebar {
         width: 100%;
+        height: auto;
         position: static;
         max-height: none;
       }
@@ -476,9 +522,53 @@ function injectModernAdminStyles() {
   document.head.appendChild(style);
 }
 
+let adminClockTimer = null;
+function startAdminClock() {
+  if (adminClockTimer) clearInterval(adminClockTimer);
+  const update = () => {
+    const timeEl = document.getElementById('adminRealtimeClock');
+    const dateEl = document.getElementById('adminRealtimeDate');
+    if (!timeEl || !dateEl) return;
+    const now = new Date();
+    const jam = String(now.getHours()).padStart(2, '0');
+    const menit = String(now.getMinutes()).padStart(2, '0');
+    const detik = String(now.getSeconds()).padStart(2, '0');
+    timeEl.textContent = `${jam}:${menit}:${detik}`;
+    dateEl.textContent = now.toLocaleDateString('id-ID', {
+      weekday: 'long',
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric'
+    });
+  };
+  update();
+  adminClockTimer = setInterval(update, 1000);
+}
+
+function stopAdminClock() {
+  if (adminClockTimer) {
+    clearInterval(adminClockTimer);
+    adminClockTimer = null;
+  }
+}
+
 function togglePublicBars(show) {
-  document.querySelectorAll('.topbar-info, .header-identity, .navbar-main').forEach(el => {
-    el.style.display = show ? '' : 'none';
+  document.body.classList.toggle('admin-mode', !show);
+  const selectors = [
+    '.topbar-info',
+    '.header-identity',
+    '.navbar-main',
+    'header',
+    'nav.navbar',
+    '#desktopMenuList',
+    '#mobileMenuList',
+    'footer'
+  ];
+  selectors.forEach(sel => {
+    document.querySelectorAll(sel).forEach(el => {
+      if (el.closest('#modernSidebar') || el.closest('#adminContent')) return;
+      el.style.setProperty('display', show ? '' : 'none', 'important');
+    });
   });
 }
 
@@ -539,6 +629,7 @@ async function renderPage(slug) {
     return;
   }
 
+  stopAdminClock();
   togglePublicBars(true);
 
   if (slug === 'login') {
@@ -756,7 +847,7 @@ async function loadAdminTab(tab) {
   box.innerHTML = '<div class="text-center py-5 text-muted"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Memuat data...</div>';
 
   const topActionBar = (title, subtitle) => `
-    <div class="modern-hero-header d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div class="modern-hero-header d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
       <div>
         <div class="small text-white-50 text-uppercase fw-semibold mb-1" style="letter-spacing:0.06em;">
           ${escapeHtml(state.school.name || 'School Portal CMS')} &middot; Admin Panel
@@ -764,12 +855,19 @@ async function loadAdminTab(tab) {
         <h3 class="fw-bold mb-1 text-white">${escapeHtml(title)}</h3>
         <div class="small text-white-75">${escapeHtml(subtitle || 'Kelola data sekolah secara real-time melalui Supabase')}</div>
       </div>
-      ${tab !== 'ringkasan' ? `<button type="button" class="btn btn-light btn-sm fw-semibold rounded-pill px-3" id="btnBackAdmin"><i class="bi bi-arrow-left me-1"></i>Kembali</button>` : ''}
+      <div class="d-flex align-items-center gap-2 flex-wrap ms-auto">
+        ${tab !== 'ringkasan' ? `<button type="button" class="btn btn-light btn-sm fw-semibold rounded-pill px-3" id="btnBackAdmin"><i class="bi bi-arrow-left me-1"></i>Kembali</button>` : ''}
+        <div class="modern-clock-badge">
+          <div class="modern-clock-time" id="adminRealtimeClock">--:--:--</div>
+          <div class="modern-clock-date" id="adminRealtimeDate">Memuat tanggal...</div>
+        </div>
+      </div>
     </div>`;
 
   const bindTopActions = () => {
     const backBtn = document.getElementById('btnBackAdmin');
     if (backBtn) backBtn.addEventListener('click', () => loadAdminTab('ringkasan'));
+    startAdminClock();
   };
 
   try {
