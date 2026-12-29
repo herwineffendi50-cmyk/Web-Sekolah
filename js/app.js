@@ -464,34 +464,16 @@ function renderAdminDashboard(main) {
     }
   ];
 
-  const sidebarHtml = navGroups.map(g => `
-    <div class="small text-uppercase text-muted fw-bold px-2 pt-3 pb-1" style="font-size:0.7rem;">${g.label}</div>
-    ${g.items.map(it => `
-      <button type="button" class="list-group-item list-group-item-action border-0 rounded py-2 small d-flex align-items-center gap-2 ${state.activeAdminTab === it.key ? 'active' : ''}" data-tab="${it.key}">
-        <i class="bi ${it.icon}"></i><span>${it.text}</span>
-      </button>
-    `).join('')}
-  `).join('');
-
+  const sidebarHtml = function renderAdminDashboard(main) {
   main.innerHTML = `
-    <div class="row g-3">
-      <div class="col-lg-3">
-        <div class="card border-0 shadow-sm rounded-4 p-3">
-          <div class="d-flex align-items-center gap-2 pb-2 mb-1 border-bottom">
-            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width:40px;height:40px;">
-              <i class="bi bi-person-fill-gear"></i>
-            </div>
-            <div class="overflow-hidden">
-              <div class="fw-bold text-truncate small">${escapeHtml(state.user.name || state.user.email)}</div>
-              <span class="badge bg-primary-subtle text-primary" style="font-size:0.68rem;">${escapeHtml(state.user.roles?.slug || 'super_admin')}</span>
-            </div>
-          </div>
-          <div class="list-group list-group-flush" id="adminSidebar" style="max-height:62vh;overflow-y:auto;">
-            ${sidebarHtml}
-          </div>
-          <button id="btnLogout" class="btn btn-outline-danger btn-sm w-100 mt-3">
-            <i class="bi bi-box-arrow-right me-1"></i>Logout
-          </button>
+    <div id="adminContent" class="card border-0 shadow-sm rounded-4 p-4">
+      <div class="text-center py-4 text-muted">Memuat dashboard...</div>
+    </div>`;
+
+  loadAdminTab(state.activeAdminTab);
+}
+
+  
         </div>
       </div>
       <div class="col-lg-9">
@@ -501,8 +483,7 @@ function renderAdminDashboard(main) {
       </div>
     </div>`;
 
-  document.getElementById('btnLogout').addEventListener('click', handleLogout);
-  document.querySelectorAll('#adminSidebar button').forEach(btn => {
+ {
     btn.addEventListener('click', () => loadAdminTab(btn.dataset.tab));
   });
 
