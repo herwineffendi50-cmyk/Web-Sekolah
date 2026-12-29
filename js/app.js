@@ -212,10 +212,6 @@ async function renderPage(slug) {
       <p class="lead text-secondary">
         Portal resmi ${state.school.name} (NPSN: ${state.school.npsn || '-'} | Akreditasi: ${state.school.accreditation || '-'}).
       </p>
-      <div class="d-flex gap-2 flex-wrap">
-        <a href="#ppdb" class="btn btn-primary">Daftar PPDB Online</a>
-        <a href="#login" class="btn btn-outline-primary">Login Admin</a>
-      </div>
     </div>`;
 }
 
