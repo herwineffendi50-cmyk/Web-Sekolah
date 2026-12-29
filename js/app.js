@@ -327,13 +327,24 @@ function injectModernHomeStyles() {
   style.id = 'modernHomeStyles';
   style.textContent = `
     .home-hero {
-      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #2563eb 100%);
+      background-color: #0f172a;
+      background-image:
+        linear-gradient(135deg, rgba(15, 23, 42, 0.86) 0%, rgba(30, 58, 138, 0.72) 55%, rgba(37, 99, 235, 0.62) 100%),
+        var(--school-bg-url, url('https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=1600&q=80'));
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
       color: #ffffff;
       border-radius: 1.5rem;
-      padding: 3rem 2.5rem;
+      padding: 3.5rem 2.5rem;
       position: relative;
       overflow: hidden;
-      box-shadow: 0 20px 40px -20px rgba(30, 58, 138, 0.45);
+      box-shadow: 0 20px 40px -20px rgba(15, 23, 42, 0.55);
+    }
+    .home-page-bg {
+      position: relative;
+      border-radius: 1.5rem;
+      padding: 0.25rem;
     }
     .home-hero::after {
       content: '';
@@ -909,6 +920,7 @@ async function renderPage(slug) {
     let stats = { news: 0, ppdb: 0, teachers: 0, students: 0 };
     let latestNews = [];
     let latestAnnouncements = [];
+    let schoolBgUrl = 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=1600&q=80';
 
     try {
       const [
@@ -917,14 +929,16 @@ async function renderPage(slug) {
         { count: teacherCount },
         { count: studentCount },
         { data: newsData },
-        { data: annData }
+        { data: annData },
+        { data: sliderData }
       ] = await Promise.all([
         supabase.from('news').select('*', { count: 'exact', head: true }),
         supabase.from('ppdb_applicants').select('*', { count: 'exact', head: true }),
         supabase.from('teachers').select('*', { count: 'exact', head: true }),
         supabase.from('students').select('*', { count: 'exact', head: true }),
         supabase.from('news').select('title, summary, thumbnail_url, created_at').eq('status', 'Published').order('created_at', { ascending: false }).limit(3),
-        supabase.from('announcements').select('title, content, is_pinned, created_at').order('is_pinned', { ascending: false }).order('created_at', { ascending: false }).limit(3)
+        supabase.from('announcements').select('title, content, is_pinned, created_at').order('is_pinned', { ascending: false }).order('created_at', { ascending: false }).limit(3),
+        supabase.from('sliders').select('image_url').eq('is_active', true).order('sort_order', { ascending: true }).limit(1)
       ]);
       stats = {
         news: newsCount ?? 0,
@@ -934,6 +948,9 @@ async function renderPage(slug) {
       };
       latestNews = newsData || [];
       latestAnnouncements = annData || [];
+      if (sliderData && sliderData.length && sliderData[0].image_url) {
+        schoolBgUrl = sliderData[0].image_url;
+      }
     } catch (e) {
       console.warn('Gagal memuat ringkasan beranda:', e.message);
     }
@@ -969,7 +986,7 @@ async function renderPage(slug) {
 
     main.innerHTML = `
       <!-- HERO SECTION -->
-      <section class="home-hero mb-4">
+      <section class="home-hero mb-4" style="--school-bg-url: url('${escapeHtml(schoolBgUrl)}');">
         <div class="row align-items-center g-4 position-relative" style="z-index:1;">
           <div class="col-lg-8">
             <div class="home-hero-badge mb-3">
