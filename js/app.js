@@ -324,7 +324,14 @@ function injectModernAdminStyles() {
     body.admin-mode .navbar-main,
     body.admin-mode header,
     body.admin-mode nav.navbar,
-    body.admin-mode footer {
+    body.admin-mode .navbar,
+    body.admin-mode .top-bar,
+    body.admin-mode .topbar,
+    body.admin-mode .offcanvas,
+    body.admin-mode .offcanvas-backdrop,
+    body.admin-mode .breadcrumb,
+    body.admin-mode footer,
+    body.admin-mode > :not(main):not(script):not(style):not(link) {
       display: none !important;
     }
     body.admin-mode {
@@ -560,6 +567,9 @@ function togglePublicBars(show) {
     '.navbar-main',
     'header',
     'nav.navbar',
+    '.navbar',
+    '.top-bar',
+    '.topbar',
     '#desktopMenuList',
     '#mobileMenuList',
     'footer'
@@ -569,6 +579,12 @@ function togglePublicBars(show) {
       if (el.closest('#modernSidebar') || el.closest('#adminContent')) return;
       el.style.setProperty('display', show ? '' : 'none', 'important');
     });
+  });
+  // Sembunyikan juga semua elemen langsung di dalam body selain <main>
+  Array.from(document.body.children).forEach(el => {
+    const tag = el.tagName.toLowerCase();
+    if (tag === 'main' || tag === 'script' || tag === 'style' || tag === 'link') return;
+    el.style.setProperty('display', show ? '' : 'none', 'important');
   });
 }
 
@@ -620,6 +636,7 @@ async function renderPage(slug) {
   if (!main) return;
 
   if (slug === 'admin') {
+    injectModernAdminStyles();
     togglePublicBars(false);
     if (!state.user) {
       window.location.hash = '#login';
