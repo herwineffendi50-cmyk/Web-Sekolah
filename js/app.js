@@ -3,10 +3,10 @@ import { CONFIG } from './config.js';
 
 const state = {
   school: {
-    name: 'SMA Negeri 1 Nusantara',
-    level: 'SMA',
+    name: 'SMP Islam Terpadu Rabbani Muara Enim',
+    level: 'SMP',
     npsn: '20100123',
-    accreditation: 'A',
+    accreditation: 'B',
     email: 'info@sman1nusantara.sch.id',
     phone: '(021) 555-0199',
     address: 'Jl. Pendidikan No. 1, Indonesia'
