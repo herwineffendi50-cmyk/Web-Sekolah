@@ -543,28 +543,7 @@ async function loadAdminTab(tab) {
           <div class="col-6 col-md-3"><div class="p-3 rounded-3 bg-info-subtle border"><div class="small text-info fw-semibold">Guru</div><div class="fs-3 fw-bold">${teacherCount ?? 0}</div></div></div>
           <div class="col-6 col-md-3"><div class="p-3 rounded-3 bg-warning-subtle border"><div class="small text-warning fw-semibold">Siswa</div><div class="fs-3 fw-bold">${studentCount ?? 0}</div></div></div>
         </div>
-        <div class="p-3 border rounded-3 bg-light">
-          <canvas id="adminSummaryChart" height="100"></canvas>
-        </div>`;
-
-      const ctx = document.getElementById('adminSummaryChart');
-      if (ctx && window.Chart) {
-        new window.Chart(ctx, {
-          type: 'bar',
-          data: {
-            labels: ['Berita', 'Pendaftar PPDB', 'Guru', 'Siswa'],
-            datasets: [{
-              label: 'Total Data di Supabase',
-              data: [newsCount ?? 0, ppdbCount ?? 0, teacherCount ?? 0, studentCount ?? 0],
-              backgroundColor: ['#1d4ed8', '#16a34a', '#0284c7', '#ca8a04'],
-              borderRadius: 6
-            }]
-          },
-          options: { responsive: true, plugins: { legend: { display: false } } }
-        });
-      }
-      return;
-    }
+       
 
     if (tab === 'identitas') {
       box.innerHTML = `
