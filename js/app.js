@@ -3,10 +3,10 @@ import { CONFIG } from './config.js';
 
 const state = {
   school: {
-    name: 'SMP Islam Terpadu Rabbani Muara Enim',
-    level: 'SMP',
+    name: 'SMA Negeri 1 Nusantara',
+    level: 'SMA',
     npsn: '20100123',
-    accreditation: 'B',
+    accreditation: 'A',
     email: 'info@sman1nusantara.sch.id',
     phone: '(021) 555-0199',
     address: 'Jl. Pendidikan No. 1, Indonesia'
@@ -319,6 +319,122 @@ function makeSlug(text) {
   }
   while (out.endsWith('-')) out = out.slice(0, -1);
   return (out || 'berita') + '-' + String(Date.now()).slice(-4);
+}
+
+function injectModernHomeStyles() {
+  if (document.getElementById('modernHomeStyles')) return;
+  const style = document.createElement('style');
+  style.id = 'modernHomeStyles';
+  style.textContent = `
+    .home-hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #2563eb 100%);
+      color: #ffffff;
+      border-radius: 1.5rem;
+      padding: 3rem 2.5rem;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 20px 40px -20px rgba(30, 58, 138, 0.45);
+    }
+    .home-hero::after {
+      content: '';
+      position: absolute;
+      top: -60px;
+      right: -60px;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 70%);
+      pointer-events: none;
+    }
+    .home-hero-badge {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(6px);
+      color: #e0f2fe;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.38rem 0.9rem;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .home-stat-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1.15rem;
+      padding: 1.25rem;
+      box-shadow: 0 8px 20px -12px rgba(15, 23, 42, 0.1);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .home-stat-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 28px -12px rgba(15, 23, 42, 0.16);
+    }
+    .home-stat-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      flex-shrink: 0;
+    }
+    .home-feature-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1.15rem;
+      padding: 1.25rem;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      transition: all 0.2s ease;
+      height: 100%;
+    }
+    .home-feature-card:hover {
+      border-color: #93c5fd;
+      transform: translateY(-3px);
+      box-shadow: 0 12px 24px -12px rgba(37, 99, 235, 0.2);
+      color: inherit;
+    }
+    .home-news-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1.15rem;
+      overflow: hidden;
+      height: 100%;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 6px 18px -12px rgba(15, 23, 42, 0.1);
+    }
+    .home-news-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 26px -12px rgba(15, 23, 42, 0.16);
+    }
+    .home-news-thumb {
+      height: 160px;
+      background: linear-gradient(135deg, #e0e7ff, #dbeafe);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #1d4ed8;
+      font-size: 2rem;
+    }
+    .home-cta-band {
+      background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+      border: 1px solid #bfdbfe;
+      border-radius: 1.25rem;
+      padding: 2rem;
+    }
+    @media (max-width: 767.98px) {
+      .home-hero {
+        padding: 2rem 1.35rem;
+      }
+    }
+  `;
+  document.head.appendChild(style);
 }
 
 function injectModernAdminStyles() {
@@ -788,10 +904,237 @@ async function renderPage(slug) {
     dokumen: 'Download Dokumen'
   };
 
+  if (slug === 'beranda' || !slug) {
+    injectModernHomeStyles();
+    let stats = { news: 0, ppdb: 0, teachers: 0, students: 0 };
+    let latestNews = [];
+    let latestAnnouncements = [];
+
+    try {
+      const [
+        { count: newsCount },
+        { count: ppdbCount },
+        { count: teacherCount },
+        { count: studentCount },
+        { data: newsData },
+        { data: annData }
+      ] = await Promise.all([
+        supabase.from('news').select('*', { count: 'exact', head: true }),
+        supabase.from('ppdb_applicants').select('*', { count: 'exact', head: true }),
+        supabase.from('teachers').select('*', { count: 'exact', head: true }),
+        supabase.from('students').select('*', { count: 'exact', head: true }),
+        supabase.from('news').select('title, summary, thumbnail_url, created_at').eq('status', 'Published').order('created_at', { ascending: false }).limit(3),
+        supabase.from('announcements').select('title, content, is_pinned, created_at').order('is_pinned', { ascending: false }).order('created_at', { ascending: false }).limit(3)
+      ]);
+      stats = {
+        news: newsCount ?? 0,
+        ppdb: ppdbCount ?? 0,
+        teachers: teacherCount ?? 0,
+        students: studentCount ?? 0
+      };
+      latestNews = newsData || [];
+      latestAnnouncements = annData || [];
+    } catch (e) {
+      console.warn('Gagal memuat ringkasan beranda:', e.message);
+    }
+
+    const newsCardsHtml = latestNews.length
+      ? latestNews.map(n => `
+          <div class="col-md-4">
+            <div class="home-news-card d-flex flex-column">
+              ${n.thumbnail_url
+                ? `<img src="${escapeHtml(n.thumbnail_url)}" alt="${escapeHtml(n.title)}" class="w-100" style="height:160px;object-fit:cover;">`
+                : `<div class="home-news-thumb"><i class="bi bi-newspaper"></i></div>`}
+              <div class="p-3 d-flex flex-column flex-grow-1">
+                <div class="small text-muted mb-1"><i class="bi bi-calendar3 me-1"></i>${escapeHtml((n.created_at || '').slice(0, 10) || 'Terbaru')}</div>
+                <h6 class="fw-bold text-dark mb-2">${escapeHtml(n.title)}</h6>
+                <p class="text-secondary small mb-3 flex-grow-1">${escapeHtml((n.summary || 'Klik menu Berita untuk membaca informasi selengkapnya.').slice(0, 110))}</p>
+                <a href="#berita" class="small fw-semibold text-primary text-decoration-none mt-auto">Baca selengkapnya <i class="bi bi-arrow-right ms-1"></i></a>
+              </div>
+            </div>
+          </div>`).join('')
+      : `<div class="col-12"><div class="bg-white border rounded-4 p-4 text-center text-muted small">Belum ada berita yang dipublikasikan.</div></div>`;
+
+    const annListHtml = latestAnnouncements.length
+      ? latestAnnouncements.map(a => `
+          <div class="p-3 rounded-3 border bg-white mb-2">
+            <div class="d-flex align-items-center gap-2 mb-1">
+              ${a.is_pinned ? '<span class="badge bg-warning-subtle text-warning-emphasis rounded-pill"><i class="bi bi-pin-angle-fill me-1"></i>Penting</span>' : '<span class="badge bg-primary-subtle text-primary rounded-pill">Info</span>'}
+              <span class="small text-muted">${escapeHtml((a.created_at || '').slice(0, 10))}</span>
+            </div>
+            <div class="fw-semibold text-dark small mb-1">${escapeHtml(a.title)}</div>
+            <div class="text-secondary small">${escapeHtml((a.content || '').slice(0, 120))}</div>
+          </div>`).join('')
+      : `<div class="p-3 rounded-3 border bg-white text-muted small text-center">Belum ada pengumuman terbaru.</div>`;
+
+    main.innerHTML = `
+      <!-- HERO SECTION -->
+      <section class="home-hero mb-4">
+        <div class="row align-items-center g-4 position-relative" style="z-index:1;">
+          <div class="col-lg-8">
+            <div class="home-hero-badge mb-3">
+              <i class="bi bi-patch-check-fill"></i>
+              Portal Resmi &middot; Akreditasi ${escapeHtml(state.school.accreditation || 'A')}
+            </div>
+            <h1 class="display-5 fw-bold mb-3 lh-sm">${escapeHtml(state.school.name)}</h1>
+            <p class="lead text-white-75 mb-4" style="max-width:620px;font-size:1.05rem;">
+              Mewujudkan generasi unggul, berkarakter, dan berdaya saing global melalui pendidikan berkualitas dan layanan informasi digital terpadu.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+              <a href="#ppdb" class="btn btn-light text-primary fw-semibold rounded-pill px-4 py-2">
+                <i class="bi bi-person-plus-fill me-1"></i>Daftar PPDB Online
+              </a>
+              <a href="#profil" class="btn btn-outline-light fw-semibold rounded-pill px-4 py-2">
+                <i class="bi bi-building me-1"></i>Profil Sekolah
+              </a>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="rounded-4 p-4" style="background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);backdrop-filter:blur(8px);">
+              <div class="small text-white-50 text-uppercase fw-semibold mb-3" style="letter-spacing:0.06em;">Informasi Singkat</div>
+              <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="rounded-3 bg-white bg-opacity-25 d-flex align-items-center justify-content-center" style="width:40px;height:40px;"><i class="bi bi-hash fs-5"></i></div>
+                <div><div class="small text-white-50">NPSN</div><div class="fw-bold">${escapeHtml(state.school.npsn || '-')}</div></div>
+              </div>
+              <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="rounded-3 bg-white bg-opacity-25 d-flex align-items-center justify-content-center" style="width:40px;height:40px;"><i class="bi bi-award fs-5"></i></div>
+                <div><div class="small text-white-50">Jenjang / Akreditasi</div><div class="fw-bold">${escapeHtml(state.school.level || 'SMA')} &middot; Akreditasi ${escapeHtml(state.school.accreditation || 'A')}</div></div>
+              </div>
+              <div class="d-flex align-items-center gap-3">
+                <div class="rounded-3 bg-white bg-opacity-25 d-flex align-items-center justify-content-center" style="width:40px;height:40px;"><i class="bi bi-telephone fs-5"></i></div>
+                <div><div class="small text-white-50">Kontak</div><div class="fw-bold small">${escapeHtml(state.school.phone || '-')}</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STATISTIK CEPAT -->
+      <section class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+          <div class="home-stat-card d-flex align-items-center gap-3">
+            <div class="home-stat-icon" style="background:#eff6ff;color:#1d4ed8;"><i class="bi bi-mortarboard-fill"></i></div>
+            <div>
+              <div class="fs-4 fw-bold text-dark lh-1">${stats.students}</div>
+              <div class="small text-muted mt-1">Siswa Terdata</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="home-stat-card d-flex align-items-center gap-3">
+            <div class="home-stat-icon" style="background:#e0f2fe;color:#0369a1;"><i class="bi bi-person-badge-fill"></i></div>
+            <div>
+              <div class="fs-4 fw-bold text-dark lh-1">${stats.teachers}</div>
+              <div class="small text-muted mt-1">Guru & Pengajar</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="home-stat-card d-flex align-items-center gap-3">
+            <div class="home-stat-icon" style="background:#dcfce7;color:#15803d;"><i class="bi bi-person-plus-fill"></i></div>
+            <div>
+              <div class="fs-4 fw-bold text-dark lh-1">${stats.ppdb}</div>
+              <div class="small text-muted mt-1">Pendaftar PPDB</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="home-stat-card d-flex align-items-center gap-3">
+            <div class="home-stat-icon" style="background:#fef3c7;color:#b45309;"><i class="bi bi-newspaper"></i></div>
+            <div>
+              <div class="fs-4 fw-bold text-dark lh-1">${stats.news}</div>
+              <div class="small text-muted mt-1">Berita Sekolah</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LAYANAN UTAMA -->
+      <section class="mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h4 class="fw-bold mb-0 text-dark">Akses Cepat</h4>
+            <div class="small text-muted">Temukan layanan dan informasi utama sekolah</div>
+          </div>
+        </div>
+        <div class="row g-3">
+          <div class="col-6 col-md-4 col-lg-2">
+            <a href="#profil" class="home-feature-card text-center align-items-center">
+              <div class="home-stat-icon" style="background:#eff6ff;color:#1d4ed8;"><i class="bi bi-building"></i></div>
+              <div class="fw-semibold small mt-1">Profil Sekolah</div>
+            </a>
+          </div>
+          <div class="col-6 col-md-4 col-lg-2">
+            <a href="#guru" class="home-feature-card text-center align-items-center">
+              <div class="home-stat-icon" style="background:#e0f2fe;color:#0369a1;"><i class="bi bi-people"></i></div>
+              <div class="fw-semibold small mt-1">Guru & Tendik</div>
+            </a>
+          </div>
+          <div class="col-6 col-md-4 col-lg-2">
+            <a href="#akademik" class="home-feature-card text-center align-items-center">
+              <div class="home-stat-icon" style="background:#f3e8ff;color:#7e22ce;"><i class="bi bi-book"></i></div>
+              <div class="fw-semibold small mt-1">Akademik</div>
+            </a>
+          </div>
+          <div class="col-6 col-md-4 col-lg-2">
+            <a href="#prestasi" class="home-feature-card text-center align-items-center">
+              <div class="home-stat-icon" style="background:#fef3c7;color:#b45309;"><i class="bi bi-trophy"></i></div>
+              <div class="fw-semibold small mt-1">Prestasi</div>
+            </a>
+          </div>
+          <div class="col-6 col-md-4 col-lg-2">
+            <a href="#galeri" class="home-feature-card text-center align-items-center">
+              <div class="home-stat-icon" style="background:#fce7f3;color:#be185d;"><i class="bi bi-images"></i></div>
+              <div class="fw-semibold small mt-1">Galeri</div>
+            </a>
+          </div>
+          <div class="col-6 col-md-4 col-lg-2">
+            <a href="#kontak" class="home-feature-card text-center align-items-center">
+              <div class="home-stat-icon" style="background:#dcfce7;color:#15803d;"><i class="bi bi-envelope"></i></div>
+              <div class="fw-semibold small mt-1">Kontak</div>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- BERITA & PENGUMUMAN -->
+      <section class="row g-4 mb-4">
+        <div class="col-lg-8">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold mb-0 text-dark">Berita Terbaru</h4>
+            <a href="#berita" class="btn btn-outline-primary btn-sm rounded-pill px-3">Lihat Semua</a>
+          </div>
+          <div class="row g-3">
+            ${newsCardsHtml}
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold mb-0 text-dark">Pengumuman</h4>
+            <a href="#pengumuman" class="small fw-semibold text-primary text-decoration-none">Semua</a>
+          </div>
+          ${annListHtml}
+        </div>
+      </section>
+
+      <!-- CTA BAND -->
+      <section class="home-cta-band d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-2">
+        <div>
+          <h4 class="fw-bold text-dark mb-1">Penerimaan Peserta Didik Baru (PPDB)</h4>
+          <p class="text-secondary small mb-0">Daftarkan diri Anda secara online dengan mudah dan pantau status seleksi langsung dari portal sekolah.</p>
+        </div>
+        <div class="d-flex gap-2 flex-shrink-0">
+          <a href="#ppdb" class="btn btn-primary rounded-pill px-4 fw-semibold">Daftar Sekarang</a>
+          <a href="#login" class="btn btn-outline-secondary rounded-pill px-4">Login Admin</a>
+        </div>
+      </section>`;
+    return;
+  }
+
   main.innerHTML = `
     <div class="p-5 mb-4 bg-white rounded-4 shadow-sm border">
-      <span class="badge bg-primary-subtle text-primary mb-2">Mode Supabase + GitHub Pages</span>
-      <h1 class="display-6 fw-bold text-dark">${escapeHtml(titleMap[slug] || 'School Portal CMS v1.0 Fix')}</h1>
+      <span class="badge bg-primary-subtle text-primary mb-2">Portal Resmi Sekolah</span>
+      <h1 class="display-6 fw-bold text-dark">${escapeHtml(titleMap[slug] || 'School Portal CMS')}</h1>
       <p class="lead text-secondary mb-0">
         Portal resmi ${escapeHtml(state.school.name)} (NPSN: ${escapeHtml(state.school.npsn || '-')} | Akreditasi: ${escapeHtml(state.school.accreditation || '-')}).
       </p>
