@@ -223,7 +223,7 @@ const ADMIN_MODULES = {
 };
 
 // ============================================================================
-// UTILITY & VISIBILITAS BAR PUBLIK (TANPA REGEX AGAR BEBAS SYNTAX ERROR)
+// UTILITY & INJEKSI STYLE MODERN (TANPA REGEX)
 // ============================================================================
 function escapeHtml(str) {
   return String(str ?? '')
@@ -248,6 +248,84 @@ function makeSlug(text) {
   }
   while (out.endsWith('-')) out = out.slice(0, -1);
   return (out || 'berita') + '-' + String(Date.now()).slice(-4);
+}
+
+function injectModernAdminStyles() {
+  if (document.getElementById('modernAdminStyles')) return;
+  const style = document.createElement('style');
+  style.id = 'modernAdminStyles';
+  style.textContent = `
+    .modern-admin-wrap {
+      background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+      border-radius: 1.5rem;
+      padding: 1.5rem;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 20px 45px -20px rgba(15, 23, 42, 0.14);
+    }
+    .modern-hero-header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #1d4ed8 100%);
+      color: #ffffff;
+      border-radius: 1.25rem;
+      padding: 1.35rem 1.5rem;
+      box-shadow: 0 12px 30px -12px rgba(29, 78, 216, 0.45);
+    }
+    .modern-kpi-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1.15rem;
+      padding: 1.15rem 1.25rem;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.08);
+    }
+    .modern-kpi-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 24px -10px rgba(15, 23, 42, 0.14);
+    }
+    .modern-kpi-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+    }
+    .modern-tile-btn {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1rem;
+      padding: 0.85rem 1rem;
+      transition: all 0.2s ease;
+      color: #0f172a;
+      box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.06);
+      text-align: left;
+      width: 100%;
+    }
+    .modern-tile-btn:hover {
+      transform: translateY(-2px);
+      border-color: #3b82f6;
+      background: #eff6ff;
+      color: #1d4ed8;
+      box-shadow: 0 10px 20px -10px rgba(37, 99, 235, 0.28);
+    }
+    .modern-tile-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 0.7rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .modern-panel {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1.25rem;
+      padding: 1.25rem;
+      box-shadow: 0 4px 16px -8px rgba(15, 23, 42, 0.08);
+    }
+  `;
+  document.head.appendChild(style);
 }
 
 function togglePublicBars(show) {
@@ -434,12 +512,15 @@ async function renderPage(slug) {
 }
 
 // ============================================================================
-// DASHBOARD ADMIN BERSIH (TANPA BAR PUBLIK, TANPA SIDEBAR, TANPA GRAFIK BAR)
+// DASHBOARD ADMIN MODERN (TANPA BAR PUBLIK, TANPA SIDEBAR, TANPA GRAFIK BAR)
 // ============================================================================
 function renderAdminDashboard(main) {
+  injectModernAdminStyles();
   main.innerHTML = `
-    <div id="adminContent" class="card border-0 shadow-sm rounded-4 p-4">
-      <div class="text-center py-4 text-muted">Memuat dashboard...</div>
+    <div id="adminContent" class="modern-admin-wrap">
+      <div class="text-center py-5 text-muted">
+        <div class="spinner-border spinner-border-sm text-primary me-2"></div>Memuat dashboard modern...
+      </div>
     </div>`;
 
   loadAdminTab(state.activeAdminTab);
@@ -449,18 +530,23 @@ async function loadAdminTab(tab) {
   state.activeAdminTab = tab;
   const box = document.getElementById('adminContent');
   if (!box) return;
-  box.innerHTML = '<div class="text-center py-4 text-muted">Memuat data...</div>';
+  box.innerHTML = '<div class="text-center py-5 text-muted"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Memuat data...</div>';
 
-  const topActionBar = (title) => `
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-3 mb-3 border-bottom">
+  const topActionBar = (title, subtitle) => `
+    <div class="modern-hero-header d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
       <div>
-        <h4 class="fw-bold mb-0">${escapeHtml(title)}</h4>
-        <small class="text-muted">${escapeHtml(state.user?.name || state.user?.email || 'Admin')} &middot; ${escapeHtml(state.user?.roles?.slug || 'super_admin')}</small>
+        <div class="small text-white-50 text-uppercase fw-semibold mb-1" style="letter-spacing:0.06em;">
+          ${escapeHtml(state.school.name || 'School Portal CMS')} &middot; Admin Workspace
+        </div>
+        <h3 class="fw-bold mb-1 text-white">${escapeHtml(title)}</h3>
+        <div class="small text-white-75">
+          ${escapeHtml(subtitle || `${state.user?.name || state.user?.email || 'Admin'} (${state.user?.roles?.slug || 'super_admin'})`)}
+        </div>
       </div>
       <div class="d-flex gap-2 flex-wrap">
-        ${tab !== 'ringkasan' ? `<button type="button" class="btn btn-outline-secondary btn-sm" id="btnBackAdmin"><i class="bi bi-arrow-left me-1"></i>Kembali</button>` : ''}
-        <a href="#beranda" class="btn btn-outline-primary btn-sm"><i class="bi bi-globe me-1"></i>Website</a>
-        <button type="button" class="btn btn-outline-danger btn-sm" id="btnLogoutTop"><i class="bi bi-box-arrow-right me-1"></i>Logout</button>
+        ${tab !== 'ringkasan' ? `<button type="button" class="btn btn-light btn-sm fw-semibold rounded-pill px-3" id="btnBackAdmin"><i class="bi bi-arrow-left me-1"></i>Kembali</button>` : ''}
+        <a href="#beranda" class="btn btn-outline-light btn-sm rounded-pill px-3"><i class="bi bi-globe me-1"></i>Website</a>
+        <button type="button" class="btn btn-danger btn-sm rounded-pill px-3" id="btnLogoutTop"><i class="bi bi-box-arrow-right me-1"></i>Logout</button>
       </div>
     </div>`;
 
@@ -486,44 +572,87 @@ async function loadAdminTab(tab) {
       ]);
 
       const menuTiles = [
-        { key: 'identitas', icon: 'bi-building', text: 'Identitas Sekolah', color: 'primary' },
-        { key: 'profiles', icon: 'bi-file-earmark-person', text: 'Profil Sekolah', color: 'secondary' },
-        { key: 'pages', icon: 'bi-file-earmark-text', text: 'Halaman', color: 'secondary' },
-        { key: 'menus', icon: 'bi-list-nested', text: 'Manajemen Menu', color: 'secondary' },
-        { key: 'sliders', icon: 'bi-images', text: 'Slider / Banner', color: 'secondary' },
-        { key: 'news', icon: 'bi-newspaper', text: 'Berita', color: 'primary' },
-        { key: 'news_categories', icon: 'bi-tags', text: 'Kategori Berita', color: 'secondary' },
-        { key: 'announcements', icon: 'bi-megaphone', text: 'Pengumuman', color: 'warning' },
-        { key: 'agendas', icon: 'bi-calendar-event', text: 'Agenda', color: 'info' },
-        { key: 'teachers', icon: 'bi-person-badge', text: 'Data Guru', color: 'info' },
-        { key: 'staff', icon: 'bi-people', text: 'Tendik', color: 'info' },
-        { key: 'students', icon: 'bi-mortarboard', text: 'Data Siswa', color: 'warning' },
-        { key: 'classes', icon: 'bi-door-open', text: 'Kelas / Rombel', color: 'secondary' },
-        { key: 'achievements', icon: 'bi-trophy', text: 'Prestasi', color: 'success' },
-        { key: 'extracurriculars', icon: 'bi-dribbble', text: 'Ekstrakurikuler', color: 'success' },
-        { key: 'facilities', icon: 'bi-buildings', text: 'Sarpras', color: 'secondary' },
-        { key: 'galleries', icon: 'bi-collection-play', text: 'Galeri', color: 'primary' },
-        { key: 'documents', icon: 'bi-folder2-open', text: 'Dokumen', color: 'secondary' },
-        { key: 'ppdb', icon: 'bi-person-plus', text: 'PPDB Online', color: 'success' },
-        { key: 'users', icon: 'bi-shield-check', text: 'Pengguna & Role', color: 'dark' },
-        { key: 'logs', icon: 'bi-clock-history', text: 'Log Aktivitas', color: 'dark' }
+        { key: 'identitas', icon: 'bi-building', text: 'Identitas Sekolah', desc: 'Nama, NPSN & kontak', bg: '#eff6ff', fg: '#1d4ed8' },
+        { key: 'profiles', icon: 'bi-file-earmark-person', text: 'Profil Sekolah', desc: 'Sejarah, visi & misi', bg: '#f1f5f9', fg: '#334155' },
+        { key: 'pages', icon: 'bi-file-earmark-text', text: 'Halaman', desc: 'Halaman statis CMS', bg: '#f1f5f9', fg: '#334155' },
+        { key: 'menus', icon: 'bi-list-nested', text: 'Manajemen Menu', desc: 'Navigasi website', bg: '#f1f5f9', fg: '#334155' },
+        { key: 'sliders', icon: 'bi-images', text: 'Slider / Banner', desc: 'Visual beranda', bg: '#fef3c7', fg: '#b45309' },
+        { key: 'news', icon: 'bi-newspaper', text: 'Berita', desc: 'Artikel & publikasi', bg: '#eff6ff', fg: '#1d4ed8' },
+        { key: 'news_categories', icon: 'bi-tags', text: 'Kategori Berita', desc: 'Label topik berita', bg: '#f3e8ff', fg: '#7e22ce' },
+        { key: 'announcements', icon: 'bi-megaphone', text: 'Pengumuman', desc: 'Info resmi sekolah', bg: '#fef3c7', fg: '#b45309' },
+        { key: 'agendas', icon: 'bi-calendar-event', text: 'Agenda', desc: 'Kalender kegiatan', bg: '#e0f2fe', fg: '#0369a1' },
+        { key: 'teachers', icon: 'bi-person-badge', text: 'Data Guru', desc: 'Direktori pendidik', bg: '#e0f2fe', fg: '#0369a1' },
+        { key: 'staff', icon: 'bi-people', text: 'Tendik', desc: 'Tenaga kependidikan', bg: '#e0f2fe', fg: '#0369a1' },
+        { key: 'students', icon: 'bi-mortarboard', text: 'Data Siswa', desc: 'Peserta didik aktif', bg: '#fef9c3', fg: '#a16207' },
+        { key: 'classes', icon: 'bi-door-open', text: 'Kelas / Rombel', desc: 'Ruang & kapasitas', bg: '#f1f5f9', fg: '#334155' },
+        { key: 'achievements', icon: 'bi-trophy', text: 'Prestasi', desc: 'Penghargaan siswa', bg: '#dcfce7', fg: '#15803d' },
+        { key: 'extracurriculars', icon: 'bi-dribbble', text: 'Ekstrakurikuler', desc: 'Kegiatan bakat', bg: '#dcfce7', fg: '#15803d' },
+        { key: 'facilities', icon: 'bi-buildings', text: 'Sarpras', desc: 'Sarana & prasarana', bg: '#f1f5f9', fg: '#334155' },
+        { key: 'galleries', icon: 'bi-collection-play', text: 'Galeri', desc: 'Foto & video kegiatan', bg: '#fce7f3', fg: '#be185d' },
+        { key: 'documents', icon: 'bi-folder2-open', text: 'Dokumen', desc: 'Berkas unduhan', bg: '#f1f5f9', fg: '#334155' },
+        { key: 'ppdb', icon: 'bi-person-plus', text: 'PPDB Online', desc: 'Seleksi pendaftar', bg: '#dcfce7', fg: '#15803d' },
+        { key: 'users', icon: 'bi-shield-check', text: 'Pengguna & Role', desc: 'Hak akses admin', bg: '#e2e8f0', fg: '#0f172a' },
+        { key: 'logs', icon: 'bi-clock-history', text: 'Log Aktivitas', desc: 'Riwayat perubahan', bg: '#e2e8f0', fg: '#0f172a' }
       ];
 
       box.innerHTML = `
         ${topActionBar('Dashboard Admin')}
+
         <div class="row g-3 mb-4">
-          <div class="col-6 col-md-3"><div class="p-3 rounded-3 bg-primary-subtle border"><div class="small text-primary fw-semibold">Berita</div><div class="fs-3 fw-bold">${newsCount ?? 0}</div></div></div>
-          <div class="col-6 col-md-3"><div class="p-3 rounded-3 bg-success-subtle border"><div class="small text-success fw-semibold">PPDB</div><div class="fs-3 fw-bold">${ppdbCount ?? 0}</div></div></div>
-          <div class="col-6 col-md-3"><div class="p-3 rounded-3 bg-info-subtle border"><div class="small text-info fw-semibold">Guru</div><div class="fs-3 fw-bold">${teacherCount ?? 0}</div></div></div>
-          <div class="col-6 col-md-3"><div class="p-3 rounded-3 bg-warning-subtle border"><div class="small text-warning fw-semibold">Siswa</div><div class="fs-3 fw-bold">${studentCount ?? 0}</div></div></div>
+          <div class="col-6 col-md-3">
+            <div class="modern-kpi-card d-flex align-items-center justify-content-between">
+              <div>
+                <div class="small text-muted fw-semibold">Total Berita</div>
+                <div class="fs-2 fw-bold text-dark lh-1 mt-1">${newsCount ?? 0}</div>
+              </div>
+              <div class="modern-kpi-icon" style="background:#eff6ff;color:#1d4ed8;"><i class="bi bi-newspaper"></i></div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="modern-kpi-card d-flex align-items-center justify-content-between">
+              <div>
+                <div class="small text-muted fw-semibold">Pendaftar PPDB</div>
+                <div class="fs-2 fw-bold text-dark lh-1 mt-1">${ppdbCount ?? 0}</div>
+              </div>
+              <div class="modern-kpi-icon" style="background:#dcfce7;color:#15803d;"><i class="bi bi-person-plus"></i></div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="modern-kpi-card d-flex align-items-center justify-content-between">
+              <div>
+                <div class="small text-muted fw-semibold">Data Guru</div>
+                <div class="fs-2 fw-bold text-dark lh-1 mt-1">${teacherCount ?? 0}</div>
+              </div>
+              <div class="modern-kpi-icon" style="background:#e0f2fe;color:#0369a1;"><i class="bi bi-person-badge"></i></div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="modern-kpi-card d-flex align-items-center justify-content-between">
+              <div>
+                <div class="small text-muted fw-semibold">Data Siswa</div>
+                <div class="fs-2 fw-bold text-dark lh-1 mt-1">${studentCount ?? 0}</div>
+              </div>
+              <div class="modern-kpi-icon" style="background:#fef3c7;color:#b45309;"><i class="bi bi-mortarboard"></i></div>
+            </div>
+          </div>
         </div>
-        <h6 class="fw-bold text-muted text-uppercase small mb-2">Menu Pengelolaan</h6>
-        <div class="row g-2">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h6 class="fw-bold text-dark mb-0">Modul Pengelolaan</h6>
+          <span class="badge bg-white text-secondary border rounded-pill px-3 py-1">${menuTiles.length} Modul Tersedia</span>
+        </div>
+
+        <div class="row g-2 g-md-3">
           ${menuTiles.map(m => `
-            <div class="col-6 col-sm-4 col-md-3">
-              <button type="button" class="btn btn-outline-${m.color} w-100 text-start py-2 px-3 d-flex align-items-center gap-2 rounded-3 small admin-tile" data-tab="${m.key}">
-                <i class="bi ${m.icon} fs-6"></i>
-                <span class="text-truncate fw-semibold">${m.text}</span>
+            <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+              <button type="button" class="modern-tile-btn d-flex align-items-center gap-3 admin-tile" data-tab="${m.key}">
+                <div class="modern-tile-icon" style="background:${m.bg};color:${m.fg};">
+                  <i class="bi ${m.icon} fs-6"></i>
+                </div>
+                <div class="overflow-hidden">
+                  <div class="fw-semibold text-truncate small">${m.text}</div>
+                  <div class="text-muted text-truncate" style="font-size:0.72rem;">${m.desc}</div>
+                </div>
               </button>
             </div>`).join('')}
         </div>`;
@@ -537,18 +666,20 @@ async function loadAdminTab(tab) {
 
     if (tab === 'identitas') {
       box.innerHTML = `
-        ${topActionBar('Identitas Sekolah')}
-        <div id="schoolAlert"></div>
-        <form id="schoolForm" class="row g-3">
-          <div class="col-md-8"><label class="form-label">Nama Sekolah</label><input type="text" name="name" class="form-control" value="${escapeHtml(state.school.name)}" required></div>
-          <div class="col-md-4"><label class="form-label">Jenjang</label><input type="text" name="level" class="form-control" value="${escapeHtml(state.school.level || 'SMA')}"></div>
-          <div class="col-md-6"><label class="form-label">NPSN</label><input type="text" name="npsn" class="form-control" value="${escapeHtml(state.school.npsn || '')}"></div>
-          <div class="col-md-6"><label class="form-label">Akreditasi</label><input type="text" name="accreditation" class="form-control" value="${escapeHtml(state.school.accreditation || '')}"></div>
-          <div class="col-md-6"><label class="form-label">Email</label><input type="email" name="email" class="form-control" value="${escapeHtml(state.school.email || '')}"></div>
-          <div class="col-md-6"><label class="form-label">Telepon</label><input type="text" name="phone" class="form-control" value="${escapeHtml(state.school.phone || '')}"></div>
-          <div class="col-12"><label class="form-label">Alamat</label><textarea name="address" class="form-control" rows="2">${escapeHtml(state.school.address || '')}</textarea></div>
-          <div class="col-12"><button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Simpan Perubahan</button></div>
-        </form>`;
+        ${topActionBar('Identitas Sekolah', 'Perbarui informasi utama yang tampil di website publik')}
+        <div class="modern-panel">
+          <div id="schoolAlert"></div>
+          <form id="schoolForm" class="row g-3">
+            <div class="col-md-8"><label class="form-label small fw-semibold">Nama Sekolah</label><input type="text" name="name" class="form-control rounded-3" value="${escapeHtml(state.school.name)}" required></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Jenjang</label><input type="text" name="level" class="form-control rounded-3" value="${escapeHtml(state.school.level || 'SMA')}"></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">NPSN</label><input type="text" name="npsn" class="form-control rounded-3" value="${escapeHtml(state.school.npsn || '')}"></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Akreditasi</label><input type="text" name="accreditation" class="form-control rounded-3" value="${escapeHtml(state.school.accreditation || '')}"></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Email</label><input type="email" name="email" class="form-control rounded-3" value="${escapeHtml(state.school.email || '')}"></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Telepon</label><input type="text" name="phone" class="form-control rounded-3" value="${escapeHtml(state.school.phone || '')}"></div>
+            <div class="col-12"><label class="form-label small fw-semibold">Alamat</label><textarea name="address" class="form-control rounded-3" rows="2">${escapeHtml(state.school.address || '')}</textarea></div>
+            <div class="col-12 pt-1"><button type="submit" class="btn btn-primary rounded-pill px-4"><i class="bi bi-save me-1"></i>Simpan Perubahan</button></div>
+          </form>
+        </div>`;
 
       bindTopActions();
       document.getElementById('schoolForm').addEventListener('submit', async (ev) => {
@@ -557,12 +688,12 @@ async function loadAdminTab(tab) {
         const { error } = await supabase.from('schools').update(payload).eq('id', CONFIG.SCHOOL_ID);
         const alertBox = document.getElementById('schoolAlert');
         if (error) {
-          alertBox.innerHTML = `<div class="alert alert-danger py-2">${escapeHtml(error.message)}</div>`;
+          alertBox.innerHTML = `<div class="alert alert-danger py-2 rounded-3">${escapeHtml(error.message)}</div>`;
           return;
         }
         state.school = { ...state.school, ...payload };
         updateHeaderIdentity();
-        alertBox.innerHTML = '<div class="alert alert-success py-2">Identitas sekolah berhasil disimpan!</div>';
+        alertBox.innerHTML = '<div class="alert alert-success py-2 rounded-3">Identitas sekolah berhasil disimpan!</div>';
       });
       return;
     }
@@ -575,32 +706,34 @@ async function loadAdminTab(tab) {
         .limit(50);
 
       box.innerHTML = `
-        ${topActionBar('PPDB Online — Daftar Pendaftar')}
-        <div class="table-responsive">
-          <table class="table table-hover align-middle small">
-            <thead class="table-light">
-              <tr><th>No. Reg</th><th>PIN</th><th>Nama</th><th>NISN</th><th>Asal Sekolah</th><th>Status</th><th>Aksi</th></tr>
-            </thead>
-            <tbody>
-              ${(applicants || []).map(a => `
-                <tr>
-                  <td class="fw-semibold">${escapeHtml(a.registration_no)}</td>
-                  <td><code>${escapeHtml(a.access_pin)}</code></td>
-                  <td>${escapeHtml(a.full_name)}</td>
-                  <td>${escapeHtml(a.nisn || '-')}</td>
-                  <td>${escapeHtml(a.origin_school || '-')}</td>
-                  <td>
-                    <select class="form-select form-select-sm ppdb-status" data-id="${a.id}">
-                      ${['Menunggu verifikasi', 'Perlu perbaikan dokumen', 'Terverifikasi', 'Lulus seleksi', 'Tidak lulus', 'Daftar ulang']
-                        .map(s => `<option value="${s}" ${a.status === s ? 'selected' : ''}>${s}</option>`).join('')}
-                    </select>
-                  </td>
-                  <td>
-                    <button class="btn btn-outline-danger btn-sm btn-del-ppdb" data-id="${a.id}"><i class="bi bi-trash"></i></button>
-                  </td>
-                </tr>`).join('') || '<tr><td colspan="7" class="text-center text-muted py-3">Belum ada pendaftar.</td></tr>'}
-            </tbody>
-          </table>
+        ${topActionBar('PPDB Online', 'Daftar pendaftar dan verifikasi status seleksi')}
+        <div class="modern-panel">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle small mb-0">
+              <thead class="table-light">
+                <tr><th>No. Reg</th><th>PIN</th><th>Nama</th><th>NISN</th><th>Asal Sekolah</th><th>Status</th><th>Aksi</th></tr>
+              </thead>
+              <tbody>
+                ${(applicants || []).map(a => `
+                  <tr>
+                    <td class="fw-semibold">${escapeHtml(a.registration_no)}</td>
+                    <td><code>${escapeHtml(a.access_pin)}</code></td>
+                    <td>${escapeHtml(a.full_name)}</td>
+                    <td>${escapeHtml(a.nisn || '-')}</td>
+                    <td>${escapeHtml(a.origin_school || '-')}</td>
+                    <td>
+                      <select class="form-select form-select-sm rounded-3 ppdb-status" data-id="${a.id}">
+                        ${['Menunggu verifikasi', 'Perlu perbaikan dokumen', 'Terverifikasi', 'Lulus seleksi', 'Tidak lulus', 'Daftar ulang']
+                          .map(s => `<option value="${s}" ${a.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                      </select>
+                    </td>
+                    <td>
+                      <button class="btn btn-outline-danger btn-sm rounded-pill btn-del-ppdb" data-id="${a.id}"><i class="bi bi-trash"></i></button>
+                    </td>
+                  </tr>`).join('') || '<tr><td colspan="7" class="text-center text-muted py-4">Belum ada pendaftar.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
         </div>`;
 
       bindTopActions();
@@ -622,20 +755,22 @@ async function loadAdminTab(tab) {
     if (tab === 'users') {
       const { data: users } = await supabase.from('users').select('*, roles(name, slug)').order('created_at', { ascending: false });
       box.innerHTML = `
-        ${topActionBar('Pengguna & Hak Akses')}
-        <div class="table-responsive">
-          <table class="table table-hover align-middle small">
-            <thead class="table-light"><tr><th>Nama</th><th>Email</th><th>Role</th><th>Status</th></tr></thead>
-            <tbody>
-              ${(users || []).map(u => `
-                <tr>
-                  <td>${escapeHtml(u.name)}</td>
-                  <td>${escapeHtml(u.email)}</td>
-                  <td><span class="badge bg-primary-subtle text-primary">${escapeHtml(u.roles?.slug || '-')}</span></td>
-                  <td>${u.is_active ? '<span class="badge bg-success">Aktif</span>' : '<span class="badge bg-secondary">Nonaktif</span>'}</td>
-                </tr>`).join('') || '<tr><td colspan="4" class="text-center text-muted">Belum ada pengguna.</td></tr>'}
-            </tbody>
-          </table>
+        ${topActionBar('Pengguna & Hak Akses', 'Daftar akun admin yang terhubung ke Supabase Auth')}
+        <div class="modern-panel">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle small mb-0">
+              <thead class="table-light"><tr><th>Nama</th><th>Email</th><th>Role</th><th>Status</th></tr></thead>
+              <tbody>
+                ${(users || []).map(u => `
+                  <tr>
+                    <td class="fw-semibold">${escapeHtml(u.name)}</td>
+                    <td>${escapeHtml(u.email)}</td>
+                    <td><span class="badge bg-primary-subtle text-primary rounded-pill">${escapeHtml(u.roles?.slug || '-')}</span></td>
+                    <td>${u.is_active ? '<span class="badge bg-success-subtle text-success rounded-pill">Aktif</span>' : '<span class="badge bg-secondary-subtle text-secondary rounded-pill">Nonaktif</span>'}</td>
+                  </tr>`).join('') || '<tr><td colspan="4" class="text-center text-muted py-4">Belum ada pengguna.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
         </div>`;
       bindTopActions();
       return;
@@ -644,14 +779,16 @@ async function loadAdminTab(tab) {
     if (tab === 'logs') {
       const { data: logs } = await supabase.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(50);
       box.innerHTML = `
-        ${topActionBar('Log Aktivitas')}
-        <div class="table-responsive">
-          <table class="table table-hover align-middle small">
-            <thead class="table-light"><tr><th>Waktu</th><th>Aksi</th><th>Entitas</th></tr></thead>
-            <tbody>
-              ${(logs || []).map(l => `<tr><td>${escapeHtml((l.created_at || '').slice(0, 19).replace('T', ' '))}</td><td>${escapeHtml(l.action)}</td><td>${escapeHtml(l.entity || '-')}</td></tr>`).join('') || '<tr><td colspan="3" class="text-center text-muted">Belum ada log aktivitas.</td></tr>'}
-            </tbody>
-          </table>
+        ${topActionBar('Log Aktivitas', 'Riwayat aktivitas terbaru di sistem')}
+        <div class="modern-panel">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle small mb-0">
+              <thead class="table-light"><tr><th>Waktu</th><th>Aksi</th><th>Entitas</th></tr></thead>
+              <tbody>
+                ${(logs || []).map(l => `<tr><td>${escapeHtml((l.created_at || '').slice(0, 19).replace('T', ' '))}</td><td class="fw-semibold">${escapeHtml(l.action)}</td><td>${escapeHtml(l.entity || '-')}</td></tr>`).join('') || '<tr><td colspan="3" class="text-center text-muted py-4">Belum ada log aktivitas.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
         </div>`;
       bindTopActions();
       return;
@@ -668,36 +805,40 @@ async function loadAdminTab(tab) {
 
       const formFieldsHtml = mod.fields.map(f => {
         if (f.type === 'textarea') {
-          return `<div class="col-12"><label class="form-label small fw-semibold">${f.label}</label><textarea name="${f.name}" class="form-control form-control-sm" rows="2" ${f.required ? 'required' : ''}></textarea></div>`;
+          return `<div class="col-12"><label class="form-label small fw-semibold">${f.label}</label><textarea name="${f.name}" class="form-control form-control-sm rounded-3" rows="2" ${f.required ? 'required' : ''}></textarea></div>`;
         }
         if (f.type === 'select') {
-          return `<div class="col-md-4"><label class="form-label small fw-semibold">${f.label}</label><select name="${f.name}" class="form-select form-select-sm">${f.options.map(o => `<option value="${o}">${o}</option>`).join('')}</select></div>`;
+          return `<div class="col-md-4"><label class="form-label small fw-semibold">${f.label}</label><select name="${f.name}" class="form-select form-select-sm rounded-3">${f.options.map(o => `<option value="${o}">${o}</option>`).join('')}</select></div>`;
         }
-        return `<div class="col-md-6"><label class="form-label small fw-semibold">${f.label}</label><input type="${f.type || 'text'}" name="${f.name}" class="form-control form-control-sm" value="${f.default ?? ''}" ${f.required ? 'required' : ''}></div>`;
+        return `<div class="col-md-6"><label class="form-label small fw-semibold">${f.label}</label><input type="${f.type || 'text'}" name="${f.name}" class="form-control form-control-sm rounded-3" value="${f.default ?? ''}" ${f.required ? 'required' : ''}></div>`;
       }).join('');
 
       box.innerHTML = `
-        ${topActionBar(mod.title)}
-        <div id="crudAlert"></div>
-        <form id="crudForm" class="row g-2 p-3 bg-light rounded-3 border mb-4">
-          ${formFieldsHtml}
-          <div class="col-12 pt-1">
-            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Tambah Data</button>
+        ${topActionBar(mod.title, `Kelola data tabel ${mod.table} secara real-time`)}
+        <div class="modern-panel mb-3">
+          <div id="crudAlert"></div>
+          <form id="crudForm" class="row g-2">
+            ${formFieldsHtml}
+            <div class="col-12 pt-2">
+              <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4"><i class="bi bi-plus-circle me-1"></i>Tambah Data</button>
+            </div>
+          </form>
+        </div>
+        <div class="modern-panel">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle small mb-0">
+              <thead class="table-light">
+                <tr>${mod.columns.map(c => `<th class="text-uppercase">${c}</th>`).join('')}<th>Aksi</th></tr>
+              </thead>
+              <tbody>
+                ${(rows || []).map(r => `
+                  <tr>
+                    ${mod.columns.map(c => `<td>${escapeHtml(String(r[c] ?? '-').slice(0, 50))}</td>`).join('')}
+                    <td><button class="btn btn-outline-danger btn-sm rounded-pill btn-del-row" data-id="${r.id}"><i class="bi bi-trash"></i></button></td>
+                  </tr>`).join('') || `<tr><td colspan="${mod.columns.length + 1}" class="text-center text-muted py-4">Belum ada data.</td></tr>`}
+              </tbody>
+            </table>
           </div>
-        </form>
-        <div class="table-responsive">
-          <table class="table table-hover align-middle small">
-            <thead class="table-light">
-              <tr>${mod.columns.map(c => `<th class="text-uppercase">${c}</th>`).join('')}<th>Aksi</th></tr>
-            </thead>
-            <tbody>
-              ${(rows || []).map(r => `
-                <tr>
-                  ${mod.columns.map(c => `<td>${escapeHtml(String(r[c] ?? '-').slice(0, 50))}</td>`).join('')}
-                  <td><button class="btn btn-outline-danger btn-sm btn-del-row" data-id="${r.id}"><i class="bi bi-trash"></i></button></td>
-                </tr>`).join('') || `<tr><td colspan="${mod.columns.length + 1}" class="text-center text-muted py-3">Belum ada data.</td></tr>`}
-            </tbody>
-          </table>
         </div>`;
 
       bindTopActions();
@@ -717,7 +858,7 @@ async function loadAdminTab(tab) {
         }
         const { error: insErr } = await supabase.from(mod.table).insert(payload);
         if (insErr) {
-          document.getElementById('crudAlert').innerHTML = `<div class="alert alert-danger py-2">${escapeHtml(insErr.message)}</div>`;
+          document.getElementById('crudAlert').innerHTML = `<div class="alert alert-danger py-2 rounded-3">${escapeHtml(insErr.message)}</div>`;
           return;
         }
         loadAdminTab(tab);
@@ -732,7 +873,7 @@ async function loadAdminTab(tab) {
       });
     }
   } catch (err) {
-    box.innerHTML = `${topActionBar('Terjadi Kesalahan')}<div class="alert alert-danger mb-0">Gagal memuat data: ${escapeHtml(err.message)}</div>`;
+    box.innerHTML = `${topActionBar('Terjadi Kesalahan')}<div class="modern-panel"><div class="alert alert-danger mb-0 rounded-3">Gagal memuat data: ${escapeHtml(err.message)}</div></div>`;
     bindTopActions();
   }
 }
