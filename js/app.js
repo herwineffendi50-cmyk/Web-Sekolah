@@ -225,6 +225,11 @@ const ADMIN_MODULES = {
 // ============================================================================
 // UTILITY & NAVBAR PUBLIK
 // ============================================================================
+function togglePublicBars(show) {
+  document.querySelectorAll('.topbar-info, .header-identity, .navbar-main').forEach(el => {
+  el.style.display = show ? '' : 'none';
+  });
+}
 function escapeHtml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -311,8 +316,8 @@ async function renderPage(slug) {
     document.getElementById('loginForm').addEventListener('submit', handleLogin);
     return;
   }
-
   if (slug === 'admin') {
+    togglePublicBars(false); // sembunyikan semua bar publik di dashboard admin
     if (!state.user) {
       window.location.hash = '#login';
       return;
@@ -320,6 +325,7 @@ async function renderPage(slug) {
     renderAdminDashboard(main);
     return;
   }
+  togglePublicBars(true); // tampilkan kembali di halaman publik
 
   if (slug === 'ppdb') {
     main.innerHTML = `
